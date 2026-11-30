@@ -4,7 +4,17 @@
 {% block page_class %}status-page{% endblock %}
 
 {% block content %}
-<section class="hero-status" id="status" data-level="none" aria-labelledby="status-title">
+<section class="player" aria-label="내 정보">
+  <div class="lv"><span id="p-lv">Lv.1</span></div>
+  <div class="p-main">
+    <p class="p-title" id="p-title">눅눅이 집사</p>
+    <div class="xp" role="progressbar" aria-label="경험치" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="xp"><i id="xp-fill"></i></div>
+  </div>
+  <p class="p-xp" id="p-xp">XP 0</p>
+  <p class="coins"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M9.5 9.5h4a1.8 1.8 0 0 1 0 3.5h-3a1.8 1.8 0 0 0 0 3.5h4.2"/></svg><span id="p-coins">0</span><small>코인</small></p>
+</section>
+
+<section class="hero-status" id="status" data-level="none" data-mood="calm" aria-labelledby="status-title">
   <div class="hero-copy">
     <p class="hello">{{ username }}님, 반가워요!</p>
     <p class="badge" id="status-badge" hidden></p>
@@ -12,7 +22,7 @@
     <p class="status-desc" id="status-desc">잠시만 기다려 주세요.</p>
   </div>
 
-  <figure class="window" id="window" data-sky="clear" data-day="1">
+  <figure class="window" id="window" data-sky="clear" data-day="1" data-closed="0">
     <div class="frame" aria-hidden="true">
       <span class="rail"></span>
       <div class="pane">
@@ -20,28 +30,61 @@
         <span class="cloud c1"></span><span class="cloud c2"></span>
         <span class="precip"></span><span class="fog"></span><span class="flash"></span>
       </div>
+      <span class="latch"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span>
       <span class="curtain l"></span><span class="curtain r"></span>
     </div>
     <figcaption id="weather-cap">바깥 날씨 불러오는 중…</figcaption>
   </figure>
 
   <div class="floor" aria-hidden="true"></div>
-  <img class="hero-mascot" src="{{ url_for('static', filename='img/character.svg') }}" alt="">
+
+  <div class="furn" aria-label="우리 집 가구">
+    <div class="wardrobe" role="img" aria-label="옷장"><i></i><i></i></div>
+    <div class="jar-wrap" id="jar-wrap" data-hot="0">
+      <div class="jar" role="img" aria-label="제습제"><b id="jar-fill"></b></div>
+      <span class="jar-tag" id="jar-tag">제습제 –</span>
+    </div>
+    <svg class="f-item" id="f-dehumidifier" viewBox="0 0 60 80" hidden role="img" aria-label="제습기"><rect x="6" y="4" width="48" height="72" rx="8"/><path d="M14 18h32M14 26h32M14 34h32"/><circle cx="30" cy="56" r="8"/><path d="M30 52v8M26 56h8"/></svg>
+    <svg class="f-item" id="f-bed" viewBox="0 0 120 56" hidden role="img" aria-label="침대"><rect x="4" y="22" width="112" height="24" rx="6"/><rect x="4" y="6" width="14" height="40" rx="5"/><rect x="22" y="12" width="26" height="12" rx="6" class="pillow"/><path d="M12 46v6M108 46v6"/></svg>
+    <svg class="f-item" id="f-plant" viewBox="0 0 56 90" hidden role="img" aria-label="화분"><path d="M28 56C28 40 18 30 8 28c0 14 8 24 20 28ZM28 56c0-18 8-34 20-40-2 18-8 32-20 40Z" class="leaf"/><path d="M14 56h28l-4 28H18l-4-28Z"/></svg>
+  </div>
+
+  <div class="drops" id="drops" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+  <div class="sparks" id="sparks" aria-hidden="true"><i></i><i></i><i></i></div>
+
+  <div class="bubble" id="bubble">
+    <svg class="b-drop" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.7s-6 6.6-6 11.3a6 6 0 0 0 12 0c0-4.7-6-11.3-6-11.3Z"/></svg>
+    <span id="bubble-text" aria-live="polite">눅눅이가 방을 둘러보는 중…</span>
+  </div>
+  <img class="hero-mascot" src="{{ url_for('static', filename='img/mascot.webp') }}" alt="">
   <p class="live" id="live" aria-live="polite"><span class="dot" aria-hidden="true"></span><span id="live-text">불러오는 중</span></p>
 </section>
 
-<section class="node-area" aria-labelledby="nodes-title">
-  <div class="area-head">
-    <h2 id="nodes-title">센서별 현재 값</h2>
-    <a class="more" href="{{ url_for('history') }}">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18"/><path d="m7 15 4-5 3 3 5-6"/></svg>
-      습도 기록 보기
-    </a>
-  </div>
-  <div id="nodes" class="nodes">
-    <p class="empty">불러오는 중…</p>
-  </div>
-</section>
+<div class="side">
+  <section class="card-box" aria-labelledby="mis-title">
+    <h2 id="mis-title">오늘의 미션</h2>
+    <ul class="missions" id="missions"><li class="empty">불러오는 중…</li></ul>
+  </section>
+
+  <section class="card-box" aria-labelledby="shop-title">
+    <h2 id="shop-title">가구 상점</h2>
+    <ul class="shop" id="shop"><li class="empty">불러오는 중…</li></ul>
+  </section>
+
+  <section class="node-area" aria-labelledby="nodes-title">
+    <div class="area-head">
+      <h2 id="nodes-title">센서별 현재 값</h2>
+      <a class="more" href="{{ url_for('history') }}">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18"/><path d="m7 15 4-5 3 3 5-6"/></svg>
+        습도 기록 보기
+      </a>
+    </div>
+    <div id="nodes" class="nodes">
+      <p class="empty">불러오는 중…</p>
+    </div>
+  </section>
+</div>
+<p class="toast" id="toast" role="status" aria-live="polite" hidden></p>
 {% endblock %}
 
 {% block script %}
@@ -79,8 +122,6 @@
     $('status-title').textContent = LEVEL[lv].title;
     $('status-desc').textContent = LEVEL[lv].desc(top.node, h);
     lastTs = Math.max(...data.map(n => n.ts));
-    insideMax = top.hum;
-    advise();
     tick();
   }
 
@@ -92,6 +133,9 @@
     $('live').classList.toggle('stale', stale);
     $('live-text').textContent = stale ? `센서 신호가 끊긴 것 같아요 · 마지막 측정 ${ago(s)}` : `실시간 · 마지막 측정 ${ago(s)}`;
   }
+
+  const airOf = t => t > 660 ? ['danger', '나쁨'] : t >= 220 ? ['warn', '보통'] : ['ok', '좋음'];
+  const airBox = t => { const [c, l] = airOf(t); return `<div class="air"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h11a3 3 0 1 0-3-3M3 16h14a3 3 0 1 1-3 3M3 12h17"/></svg>공기질 <em class="${c}">${l}</em></span><strong>${Math.round(t)}<small>ppb</small></strong></div>`; };
 
   function renderNodes(data) {
     const box = $('nodes');
@@ -111,6 +155,7 @@
           <div><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4v10.5a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z"/></svg>온도</span><strong>${n.temp.toFixed(1)}°C</strong></div>
           <div><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.7s-6 6.6-6 11.3a6 6 0 0 0 12 0c0-4.7-6-11.3-6-11.3Z"/></svg>습도</span><strong>${n.hum.toFixed(0)}%</strong></div>
           ${n.weight == null ? '' : `<div><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8h12l2 12H4L6 8Z"/><path d="M9 8a3 3 0 0 1 6 0"/></svg>제습제</span><strong>${Math.max(0, n.weight).toFixed(0)}g</strong></div>`}
+          ${n.tvoc == null ? '' : airBox(n.tvoc)}
         </div>
         <div class="meter" aria-hidden="true"><i style="width:${Math.min(100, n.hum)}%"></i></div>
         <time>${new Date(n.ts * 1000).toLocaleTimeString('ko-KR')} 측정</time>
@@ -133,15 +178,12 @@
     renderNodes(data);
   }
 
-  // ── 바깥 날씨 (Open-Meteo, 키 필요 없음) → 창밖 장면 ──
-  const PLACE = { name: '부산', lat: 35.18, lon: 129.08 };  // 위치 바꾸려면 여기만
-  const SKY = [  // WMO 날씨 코드 → 장면
-    [[0], 'clear', '맑음'], [[1, 2], 'partly', '구름 조금'], [[3], 'cloudy', '흐림'], [[45, 48], 'fog', '안개'],
-    [[51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82], 'rain', '비'],
-    [[71, 73, 75, 77, 85, 86], 'snow', '눈'], [[95, 96, 99], 'thunder', '천둥번개'],
-  ];
-  const SKY_LABEL = Object.fromEntries(SKY.map(([, k, l]) => [k, l]));
-  let outside = null;  // 바깥 습도: 환기 조언에 사용
+  // ── 게임 상태 (/api/game): 날씨·미션·상점·눅눅이 ──
+  const demo = new URLSearchParams();
+  const q = new URLSearchParams(location.search);
+  for (const k of ['sky', 'day']) if (q.has(k)) demo.set(k, q.get(k));
+  const GAME_URL = '/api/game' + (demo.size ? '?' + demo : '');
+  const post = url => fetch(url, { method: 'POST', headers: { Accept: 'application/json' } });
 
   function setSky(sky, day) {
     const w = $('window');
@@ -149,45 +191,117 @@
     w.dataset.day = day ? '1' : '0';
   }
 
-  async function loadWeather() {
-    const forced = new URLSearchParams(location.search).get('sky');  // 시연용: ?sky=rain
-    if (forced && SKY_LABEL[forced]) {
-      const day = new URLSearchParams(location.search).get('day') !== '0';
-      setSky(forced, day);
-      $('weather-cap').innerHTML = `${PLACE.name} · ${SKY_LABEL[forced]}<small>시연 모드</small>`;
-      return;
-    }
-    try {
-      const url = `https://api.open-meteo.com/v1/forecast?latitude=${PLACE.lat}&longitude=${PLACE.lon}` +
-        '&current=temperature_2m,relative_humidity_2m,weather_code,is_day&timezone=auto';
-      const c = (await (await fetch(url)).json()).current;
-      const sky = (SKY.find(([codes]) => codes.includes(c.weather_code)) || [, 'cloudy'])[1];
-      setSky(sky, c.is_day === 1);
-      outside = { hum: c.relative_humidity_2m, wet: ['rain', 'snow', 'thunder', 'fog'].includes(sky) };
-      $('weather-cap').textContent = `${PLACE.name} · ${SKY_LABEL[sky]} ${Math.round(c.temperature_2m)}°C · 습도 ${c.relative_humidity_2m}%`;
-      advise();
-    } catch {
+  function renderWeather(w) {
+    if (!w) {  // 서버가 날씨를 못 가져옴: 시간대로 맑은 하늘
       const h = new Date().getHours();
       setSky('clear', h >= 6 && h < 18);
       $('weather-cap').textContent = '바깥 날씨를 불러오지 못했어요';
+      return;
+    }
+    setSky(w.sky, w.day);
+    $('weather-cap').textContent = `${w.place} · ${w.label} ${Math.round(w.temp)}°C · 습도 ${w.hum}%`;
+  }
+
+  function renderPlayer(p) {
+    $('p-lv').textContent = `Lv.${p.level}`;
+    $('p-title').textContent = p.title;
+    const pct = p.next_xp ? Math.min(100, Math.round(p.xp / p.next_xp * 100)) : 100;
+    $('xp-fill').style.width = pct + '%';
+    $('xp').setAttribute('aria-valuenow', pct);
+    $('p-xp').textContent = p.next_xp ? `${p.xp} / ${p.next_xp} XP` : `${p.xp} XP · 최고 레벨`;
+    $('p-coins').textContent = p.coins;
+  }
+
+  function renderRoom(g) {
+    const hero = $('status');
+    hero.dataset.mood = g.mood;
+    $('bubble-text').textContent = g.line;
+    const hum = g.inside ? g.inside.hum : null;
+    $('drops').classList.toggle('on', hum != null && hum >= 70);
+    $('sparks').classList.toggle('on', (g.mood === 'happy' || g.mood === 'calm') && hum != null && hum < 60);
+    $('window').dataset.closed = g.window_closed ? '1' : '0';
+    const sat = g.desiccants.length ? Math.max(...g.desiccants.map(d => d.saturation)) : null;
+    const pct = sat == null ? 0 : Math.round(sat * 100);
+    $('jar-fill').style.height = pct + '%';
+    $('jar-tag').textContent = sat == null ? '제습제 –' : `제습제 ${pct}%`;
+    $('jar-wrap').dataset.hot = pct >= 80 ? '1' : '0';
+    for (const id of ['plant', 'bed', 'dehumidifier']) $('f-' + id).toggleAttribute('hidden', !g.furniture.owned.includes(id));  // SVG에는 .hidden 속성이 없다
+  }
+
+  const REWARD = r => `+${r.xp}XP · ${r.coins}코인`;
+  const STATE = {
+    available: ['새 미션', 'new'], running: ['진행 중', 'run'],
+    claimable: ['보상 받기', 'claim'], cooldown: ['완료(대기 중)', 'done'],
+  };
+  let gameKey = '';
+  function renderLists(g) {
+    const key = JSON.stringify([g.missions, g.furniture, g.player.coins]);
+    if (key === gameKey) return;  // 바뀐 게 없으면 다시 그리지 않아 포커스 유지
+    gameKey = key;
+    $('missions').innerHTML = g.missions.length ? g.missions.map(m => {
+      const [label, cls] = STATE[m.state] || [m.state, 'new'];
+      return `<li class="mission" data-state="${esc(m.state)}">
+        <div class="m-top"><h3>${esc(m.title)}</h3><span class="st ${cls}">${esc(label)}</span></div>
+        <p class="m-desc">${esc(m.desc)}</p>
+        <div class="m-foot"><span class="reward">${esc(REWARD(m.reward))}</span>
+        ${m.action ? `<button type="button" class="btn" data-mission="${esc(m.id)}">${esc(m.action)}</button>` : ''}</div>
+      </li>`;
+    }).join('') : '<li class="empty">지금은 할 일이 없어요. 쾌적하게 유지 중!</li>';
+    $('shop').innerHTML = g.furniture.shop.map(it => {
+      const dis = it.owned || g.player.coins < it.price;
+      return `<li class="item${it.owned ? ' owned' : ''}"><strong>${esc(it.name)}</strong>
+        <span class="price">${it.price}코인</span>
+        <button type="button" class="btn sm" data-item="${esc(it.id)}" ${dis ? 'disabled' : ''}>${it.owned ? '보유 중' : g.player.coins < it.price ? '코인 부족' : '구매'}</button></li>`;
+    }).join('');
+  }
+
+  let toastTimer;
+  function toast(msg) {
+    const t = $('toast');
+    t.textContent = msg; t.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { t.hidden = true; }, 3000);
+  }
+
+  async function loadGame() {
+    try {
+      const g = await getJSON(GAME_URL);
+      if (!g) return;
+      renderPlayer(g.player); renderWeather(g.weather); renderRoom(g); renderLists(g);
+    } catch (e) {
+      renderWeather(null);
+      // 조용히 비어 있지 않게: 이유를 미션 칸에 보여 준다 (예: DB 테이블이 아직 없음)
+      const box = document.querySelector('[aria-labelledby="mis-title"]');
+      if (box) {
+        let p = box.querySelector('.game-error');
+        if (!p) { p = document.createElement('p'); p.className = 'empty game-error'; p.setAttribute('role', 'alert'); box.appendChild(p); }
+        p.textContent = `게임 정보를 불러오지 못했어요: ${e.message || '서버 오류'}`;
+      }
     }
   }
 
-  // 환기 조언: 바깥이 더 건조하고 비·눈이 아니면 창문 열기 추천
-  let insideMax = null;
-  function advise() {
-    if (!outside || insideMax == null) return;
-    const cap = $('weather-cap');
-    cap.querySelector('small')?.remove();
-    const tip = document.createElement('small');
-    tip.textContent = !outside.wet && outside.hum < insideMax ? '바깥이 더 건조해요. 창문을 열어 환기하기 좋아요.' : '지금은 창문을 닫고 제습하는 게 좋아요.';
-    cap.appendChild(tip);
-  }
+  // 미션·상점 버튼: 요청 중에는 눌리지 않게 하고, 끝나면 상태를 다시 받는다
+  document.addEventListener('click', async ev => {
+    const btn = ev.target.closest('button[data-mission], button[data-item]');
+    if (!btn) return;
+    btn.disabled = true;
+    const url = btn.dataset.mission ? '/api/missions/' + btn.dataset.mission : '/api/shop/' + btn.dataset.item;
+    try {
+      const res = await post(url);
+      if (res.redirected) { location.href = res.url; return; }
+      const data = await res.json();
+      toast(data.message || data.error || (res.ok ? '완료!' : '할 수 없어요.'));
+    } catch {
+      toast('서버에 연결할 수 없어요.');
+    }
+    gameKey = '';  // 요청이 실패해도 버튼 상태를 되돌린다
+    await loadGame();
+  });
 
   refresh();
-  loadWeather();
+  loadGame();
   setInterval(refresh, 5000);
   setInterval(tick, 1000);
-  setInterval(loadWeather, 10 * 60 * 1000);
+  setInterval(loadGame, 15000);
 </script>
 {% endblock %}
