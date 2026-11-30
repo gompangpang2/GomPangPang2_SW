@@ -1,7 +1,7 @@
 """노드 → 서버 TCP 수신기.
 
 프로토콜: 한 줄(\n)에 JSON 하나
-  보냄: {"node": "closet1", "temp": 24.0, "hum": 62.0}
+  보냄: {"node": "closet1", "temp": 24.0, "hum": 62.0, "weight": 312.5}   (weight는 선택, 단위 g)
   응답: OK            저장됨
         ERR <이유>    형식이 틀려 버림
 연결은 계속 유지하고 여러 줄을 보내도 된다. 노드마다 스레드 하나.
@@ -17,7 +17,7 @@ NODE_RE = re.compile(r"^[A-Za-z0-9_-]{1,30}$")
 
 
 def parse_line(line):
-    """한 줄을 (node, temp, hum)으로. 틀리면 ValueError."""
+    """한 줄을 (node, temp, hum, weight)로. weight는 없으면 None. 틀리면 ValueError."""
     try:
         msg = json.loads(line)
     except json.JSONDecodeError:
@@ -36,7 +36,17 @@ def parse_line(line):
     # DHT11 측정 범위 밖이면 센서 오류로 보고 버린다 (NaN도 여기서 걸림)
     if not (-40 <= temp <= 80) or not (0 <= hum <= 100):
         raise ValueError("range")
-    return node, temp, hum
+
+    weight = msg.get("weight")
+    if weight is not None:
+        try:
+            weight = float(weight)
+        except (TypeError, ValueError):
+            raise ValueError("weight")
+        # 영점 근처 잡음으로 살짝 음수가 나올 수 있어 -100g까지 허용 (NaN도 여기서 걸림)
+        if not (-100 <= weight <= 20000):
+            raise ValueError("weight")
+    return node, temp, hum, weight
 
 
 class NodeHandler(socketserver.StreamRequestHandler):
@@ -48,8 +58,7 @@ class NodeHandler(socketserver.StreamRequestHandler):
             if not line:
                 continue
             try:
-                node, temp, hum = parse_line(line)
-                db.save_measurement(node, temp, hum)
+                db.save_measurement(*parse_line(line))
                 self.wfile.write(b"OK\n")
             except ValueError as e:
                 self.wfile.write(f"ERR {e}\n".encode())

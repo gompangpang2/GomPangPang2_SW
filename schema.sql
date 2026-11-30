@@ -15,6 +15,7 @@ CREATE TABLE IF NOT EXISTS measurements (
   node        VARCHAR(30) NOT NULL,
   temperature FLOAT       NOT NULL,
   humidity    FLOAT       NOT NULL,
+  weight      FLOAT       NULL,      -- 제습제 무게(g), 로드셀 없으면 NULL
   measured_at DATETIME    NOT NULL DEFAULT CURRENT_TIMESTAMP,
   INDEX idx_node_time (node, measured_at)
 );

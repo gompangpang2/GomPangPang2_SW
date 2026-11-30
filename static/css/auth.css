@@ -437,7 +437,7 @@ body.app {
 .chip.ok { color: #17633a; background: #e3f7ea; }
 .chip.warn { color: #8a5a00; background: #fff1cc; }
 .chip.danger { color: #9d1746; background: #ffe1eb; }
-.vals { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.vals { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 10px; }
 .vals div { padding: 12px 14px; background: #faf7ff; border-radius: 14px; }
 .vals span { display: flex; align-items: center; gap: 4px; font-size: 13px; color: var(--muted); }
 .vals span svg { width: 15px; height: 15px; }
