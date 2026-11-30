@@ -258,4 +258,9 @@ with socket.create_connection(srv.server_address) as s:
 srv.shutdown()
 assert len(saved) == 1
 
+# 테이블이 없으면 그 이유를 알려 준다
+import pymysql, app as appmod2
+assert "schema.sql" in appmod2._db_message(pymysql.err.ProgrammingError(1146, "Table 'gompang.players' doesn't exist"))
+assert appmod2._db_message(pymysql.err.OperationalError(2003, "x")) == "DB에 연결할 수 없어요."
+
 print("all game tests passed")

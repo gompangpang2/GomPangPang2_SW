@@ -147,6 +147,13 @@ def api_history():
     )
 
 
+def _db_message(e):
+    # 테이블이 없으면(1146) 배포 단계를 빠뜨린 것이므로 그렇게 알려 준다
+    if isinstance(e, pymysql.err.ProgrammingError) and e.args and e.args[0] == 1146:
+        return "DB 테이블이 없어요. schema.sql을 다시 실행해 주세요."
+    return "DB에 연결할 수 없어요."
+
+
 def _demo():
     # 시연용 ?sky=rain[&day=0]: DEMO=1일 때만 먹는다
     if os.environ.get("DEMO") != "1":
@@ -159,9 +166,9 @@ def _demo():
 def api_game():
     try:
         return jsonify(game.snapshot(session["user_id"], *_demo()))
-    except Exception:
+    except Exception as e:
         app.logger.exception("game 오류")
-        return jsonify(error="DB에 연결할 수 없어요."), 503
+        return jsonify(error=_db_message(e)), 503
 
 
 @app.route("/api/missions/<mid>", methods=["POST"])

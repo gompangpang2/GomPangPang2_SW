@@ -270,6 +270,13 @@
       renderPlayer(g.player); renderWeather(g.weather); renderRoom(g); renderLists(g);
     } catch (e) {
       renderWeather(null);
+      // 조용히 비어 있지 않게: 이유를 미션 칸에 보여 준다 (예: DB 테이블이 아직 없음)
+      const box = document.querySelector('[aria-labelledby="mis-title"]');
+      if (box) {
+        let p = box.querySelector('.game-error');
+        if (!p) { p = document.createElement('p'); p.className = 'empty game-error'; p.setAttribute('role', 'alert'); box.appendChild(p); }
+        p.textContent = `게임 정보를 불러오지 못했어요: ${e.message || '서버 오류'}`;
+      }
     }
   }
 
