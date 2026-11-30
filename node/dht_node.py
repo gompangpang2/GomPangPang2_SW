@@ -91,7 +91,7 @@ def read_dht():
     for _ in range(5):
         try:
             t, h = sensor.temperature, sensor.humidity
-            if t is not None and h is not None:
+            if t is not None and h:  # 첫 읽기에 가끔 나오는 습도 0은 버린다
                 return t, h
         except RuntimeError:
             pass
