@@ -85,6 +85,7 @@ python3 app.py
 | `temp` | 온도(°C). -40~80 |
 | `hum` | 습도(%). 0~100 |
 | `weight` | (선택) 제습제 무게(g). -100~20000. 로드셀이 없으면 빼면 된다 |
+| `tvoc` | (선택) 공기질 TVOC(ppb). 0~60000. SGP30이 없으면 빼면 된다 |
 
 서버는 줄마다 한 줄로 답합니다.
 
@@ -96,6 +97,7 @@ python3 app.py
 | `ERR temp/hum` | 온도나 습도가 숫자가 아님 |
 | `ERR range` | 값이 범위를 벗어남 |
 | `ERR weight` | 무게가 숫자가 아니거나 범위를 벗어남 |
+| `ERR tvoc` | TVOC가 숫자가 아니거나 범위를 벗어남 |
 | `ERR server` | DB 저장 실패 |
 
 연결은 끊지 않고 계속 보내도 됩니다.
@@ -132,12 +134,44 @@ python3 node/dht_node.py calibrate
 
 ```sql
 ALTER TABLE gompang.measurements ADD COLUMN weight FLOAT NULL AFTER humidity;
+ALTER TABLE gompang.measurements ADD COLUMN tvoc FLOAT NULL AFTER weight;
 ```
+
+### 공기질 (SGP30, TVOC)
+
+SGP30을 같은 노드 파이의 I2C에 연결한다 (SDA 3번 핀, SCL 5번 핀, VCC 1번 핀 3.3V, GND 9번 핀). 파이에서 I2C를 켜고(`sudo raspi-config` → Interface → I2C) 센서가 보이는지 확인한다.
+
+```bash
+pip install adafruit-circuitpython-sgp30
+sudo i2cdetect -y 1     # 58이 보여야 한다 (주소 0x58)
+```
+
+전원을 켠 뒤 약 15초는 값이 불안정해서 그동안은 보내지 않는다. 센서가 없거나 초기화에 실패하면 메시지만 찍고 TVOC 없이 계속 돈다 (`SGP30=0`이면 아예 끈다). 환기 미션은 습도가 3%p 내려가거나 TVOC가 시작 때의 70% 이하가 되면 완료된다.
+
+## 가상 집 게임
+
+대시보드의 눅눅이 집에서 날씨와 센서 값으로 미션을 수행하고 XP·코인으로 가구를 산다. 규칙은 `game.py` 한 곳에 있다.
+
+| 미션 | 조건 | 완료 | 보상 XP/코인 | 재실행 |
+| --- | --- | --- | --- | --- |
+| `brief` | 항상 | 버튼 | 5/5 | 하루 1번 |
+| `rain_window` | 비·천둥 | 버튼 | 10/10 | 6시간 |
+| `ventilate` | 비·눈·안개 아님, 바깥 습도 < 실내 최고 습도 − 5, 실내 60% 이상 | 시작 후 60분 안에 실내 습도 3%p 하락 시 자동 | 30/30 | 3시간 |
+| `desiccant` | 제습제 포화도 0.8 이상 | 로드셀이 교체(30g 이상 감소)를 감지하면 "보상 받기" | 50/50 | 다음 교체까지 |
+
+레벨은 XP 0/100/250/500/1000 기준 Lv1~5. 가구: 화분 40, 침대 80, 제습기 120 코인.
+
+| 환경변수 | 기본 | 뜻 |
+| --- | --- | --- |
+| `DESICCANT_CAPACITY_G` | 200 | 제습제가 가득 찼을 때 늘어나는 무게(g). 포화도 = (무게 − 기준) / 이 값 |
+| `DEMO` | 없음 | `1`이면 `/dashboard?sky=rain&day=0`처럼 날씨를 강제로 바꿔 시연할 수 있다 |
+
+**배포**: 새 테이블(`players`, `missions`, `desiccants`, `furniture`)은 모두 `CREATE TABLE IF NOT EXISTS`라서 `mysql -u root -p < schema.sql`을 다시 실행하면 된다. 서버가 바깥 날씨(Open-Meteo)를 10분 캐시로 직접 가져온다.
 
 ## 테스트
 
 MySQL 없이 돌아갑니다. `test_auth.py`는 회원가입부터 로그인, 로그아웃까지, `test_sensor.py`는 TCP 수신부터 저장, API까지 확인합니다.
 
 ```bash
-python3 test_auth.py && python3 test_sensor.py
+python3 test_auth.py && python3 test_sensor.py && python3 test_game.py
 ```

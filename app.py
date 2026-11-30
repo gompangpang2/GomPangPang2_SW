@@ -8,6 +8,7 @@ from flask import Flask, flash, jsonify, redirect, render_template, request, ses
 from werkzeug.security import check_password_hash, generate_password_hash
 
 import db
+import game
 
 app = Flask(__name__)
 # SECRET_KEY가 없으면 매 실행마다 새로 만들어져 재시작 시 로그인이 풀린다
@@ -111,7 +112,7 @@ def api_latest():
         return jsonify(error="DB에 연결할 수 없어요."), 503
     return jsonify([
         {"node": r["node"], "temp": r["temperature"], "hum": r["humidity"],
-         "weight": r["weight"], "ts": int(r["ts"])}
+         "weight": r["weight"], "tvoc": r["tvoc"], "ts": int(r["ts"])}
         for r in rows
     ])
 
@@ -142,6 +143,50 @@ def api_history():
         times=[b * step for b in buckets],
         series=[{"node": n, "hum": series[n]} for n in sorted(series)],
     )
+
+
+def _demo():
+    # 시연용 ?sky=rain[&day=0]: DEMO=1일 때만 먹는다
+    if os.environ.get("DEMO") != "1":
+        return None, None
+    return request.args.get("sky"), (request.args.get("day") != "0") if "day" in request.args else None
+
+
+@app.route("/api/game")
+@login_required
+def api_game():
+    try:
+        return jsonify(game.snapshot(session["user_id"], *_demo()))
+    except Exception:
+        app.logger.exception("game 오류")
+        return jsonify(error="DB에 연결할 수 없어요."), 503
+
+
+@app.route("/api/missions/<mid>", methods=["POST"])
+@login_required
+def api_mission(mid):
+    if mid not in game.MISSIONS:
+        return jsonify(ok=False, message="없는 미션이에요."), 400
+    try:
+        ok, message, reward = game.do_mission(session["user_id"], mid, None, *_demo())
+        return jsonify(ok=ok, message=message, reward=reward, player=game.player_info(session["user_id"])), (200 if ok else 400)
+    except Exception:
+        app.logger.exception("game 오류")
+        return jsonify(ok=False, message="DB에 연결할 수 없어요."), 503
+
+
+@app.route("/api/shop/<item>", methods=["POST"])
+@login_required
+def api_shop(item):
+    if item not in game.SHOP:
+        return jsonify(ok=False, message="없는 물건이에요."), 400
+    try:
+        ok, message = game.buy(session["user_id"], item)
+        return jsonify(ok=ok, message=message, player=game.player_info(session["user_id"]),
+                       owned=db.furniture_list(session["user_id"])), (200 if ok else 400)
+    except Exception:
+        app.logger.exception("game 오류")
+        return jsonify(ok=False, message="DB에 연결할 수 없어요."), 503
 
 
 @app.route("/logout", methods=["POST"])

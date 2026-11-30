@@ -36,11 +36,11 @@ def create_user(username, password_hash):
         return False
 
 
-def save_measurement(node, temperature, humidity, weight=None):
+def save_measurement(node, temperature, humidity, weight=None, tvoc=None):
     with connect() as conn, conn.cursor() as cur:
         cur.execute(
-            "INSERT INTO measurements (node, temperature, humidity, weight) VALUES (%s, %s, %s, %s)",
-            (node, temperature, humidity, weight),
+            "INSERT INTO measurements (node, temperature, humidity, weight, tvoc) VALUES (%s, %s, %s, %s, %s)",
+            (node, temperature, humidity, weight, tvoc),
         )
 
 
@@ -49,7 +49,7 @@ def latest_measurements():
     with connect() as conn, conn.cursor() as cur:
         cur.execute(
             """
-            SELECT m.node, m.temperature, m.humidity, m.weight, UNIX_TIMESTAMP(m.measured_at) AS ts
+            SELECT m.node, m.temperature, m.humidity, m.weight, m.tvoc, UNIX_TIMESTAMP(m.measured_at) AS ts
             FROM measurements m
             JOIN (SELECT node, MAX(id) AS id FROM measurements GROUP BY node) last ON last.id = m.id
             ORDER BY m.node
@@ -74,3 +74,111 @@ def humidity_history(seconds, step):
             (step, seconds),
         )
         return now, cur.fetchall()
+
+
+# ── 가상 집 게임 ──  시각은 모두 epoch 초(UNIX_TIMESTAMP)로 주고받는다
+def ensure_player(user_id):
+    with connect() as conn, conn.cursor() as cur:
+        cur.execute("INSERT IGNORE INTO players (user_id) VALUES (%s)", (user_id,))
+        cur.execute("SELECT xp, coins FROM players WHERE user_id = %s", (user_id,))
+        return cur.fetchone()
+
+
+def add_reward(user_id, xp, coins):
+    with connect() as conn, conn.cursor() as cur:
+        cur.execute("UPDATE players SET xp = xp + %s, coins = coins + %s WHERE user_id = %s", (xp, coins, user_id))
+
+
+def spend_coins(user_id, price):
+    """코인이 충분할 때만 차감. 차감했으면 True (조건부 UPDATE라 동시에 사도 마이너스가 안 됨)."""
+    with connect() as conn, conn.cursor() as cur:
+        cur.execute("UPDATE players SET coins = coins - %s WHERE user_id = %s AND coins >= %s", (price, user_id, price))
+        return cur.rowcount == 1
+
+
+def get_missions(user_id):
+    """{미션 id: {state, started_at, done_at, baseline}}"""
+    with connect() as conn, conn.cursor() as cur:
+        cur.execute(
+            """
+            SELECT mission, state, UNIX_TIMESTAMP(started_at) AS started_at,
+                   UNIX_TIMESTAMP(done_at) AS done_at, baseline, baseline_tvoc
+            FROM missions WHERE user_id = %s
+            """,
+            (user_id,),
+        )
+        return {r["mission"]: r for r in cur.fetchall()}
+
+
+def set_mission(user_id, mission, state, started_at=None, done_at=None, baseline=None, baseline_tvoc=None):
+    with connect() as conn, conn.cursor() as cur:
+        cur.execute(
+            """
+            INSERT INTO missions (user_id, mission, state, started_at, done_at, baseline, baseline_tvoc)
+            VALUES (%s, %s, %s, FROM_UNIXTIME(%s), FROM_UNIXTIME(%s), %s, %s)
+            ON DUPLICATE KEY UPDATE state = VALUES(state), started_at = VALUES(started_at),
+                                    done_at = VALUES(done_at), baseline = VALUES(baseline),
+                                    baseline_tvoc = VALUES(baseline_tvoc)
+            """,
+            (user_id, mission, state, started_at, done_at, baseline, baseline_tvoc),
+        )
+
+
+def clear_mission(user_id, mission):
+    with connect() as conn, conn.cursor() as cur:
+        cur.execute("DELETE FROM missions WHERE user_id = %s AND mission = %s", (user_id, mission))
+
+
+def get_desiccants():
+    with connect() as conn, conn.cursor() as cur:
+        cur.execute(
+            "SELECT node, base_weight, last_weight, UNIX_TIMESTAMP(replaced_at) AS replaced_at FROM desiccants ORDER BY node"
+        )
+        return cur.fetchall()
+
+
+def get_desiccant(node):
+    with connect() as conn, conn.cursor() as cur:
+        cur.execute("SELECT node, base_weight, last_weight FROM desiccants WHERE node = %s", (node,))
+        return cur.fetchone()
+
+
+def upsert_desiccant(node, base, last, replaced):
+    with connect() as conn, conn.cursor() as cur:
+        cur.execute(
+            """
+            INSERT INTO desiccants (node, base_weight, last_weight, replaced_at)
+            VALUES (%s, %s, %s, IF(%s, NOW(), NULL))
+            ON DUPLICATE KEY UPDATE base_weight = VALUES(base_weight), last_weight = VALUES(last_weight),
+                                    replaced_at = IF(%s, NOW(), replaced_at)
+            """,
+            (node, base, last, int(replaced), int(replaced)),
+        )
+
+
+def furniture_list(user_id):
+    with connect() as conn, conn.cursor() as cur:
+        cur.execute("SELECT item FROM furniture WHERE user_id = %s ORDER BY item", (user_id,))
+        return [r["item"] for r in cur.fetchall()]
+
+
+def add_furniture(user_id, item):
+    """처음 얻었으면 True, 이미 있으면 False."""
+    with connect() as conn, conn.cursor() as cur:
+        cur.execute("INSERT IGNORE INTO furniture (user_id, item) VALUES (%s, %s)", (user_id, item))
+        return cur.rowcount == 1
+
+
+def remove_furniture(user_id, item):
+    with connect() as conn, conn.cursor() as cur:
+        cur.execute("DELETE FROM furniture WHERE user_id = %s AND item = %s", (user_id, item))
+
+
+def inside_max_humidity():
+    """노드별 최신 습도 중 가장 높은 것과 TVOC 최댓값: {hum, node, tvoc}. 측정값이 없으면 None."""
+    rows = latest_measurements()
+    if not rows:
+        return None
+    top = max(rows, key=lambda r: r["humidity"])
+    tvocs = [r["tvoc"] for r in rows if r.get("tvoc") is not None]
+    return {"hum": float(top["humidity"]), "node": top["node"], "tvoc": max(tvocs) if tvocs else None}

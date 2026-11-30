@@ -1,7 +1,8 @@
 """노드 → 서버 TCP 수신기.
 
 프로토콜: 한 줄(\n)에 JSON 하나
-  보냄: {"node": "closet1", "temp": 24.0, "hum": 62.0, "weight": 312.5}   (weight는 선택, 단위 g)
+  보냄: {"node": "closet1", "temp": 24.0, "hum": 62.0, "weight": 312.5, "tvoc": 120}
+  (weight는 선택, 단위 g / tvoc은 선택, 단위 ppb, 0~60000)
   응답: OK            저장됨
         ERR <이유>    형식이 틀려 버림
 연결은 계속 유지하고 여러 줄을 보내도 된다. 노드마다 스레드 하나.
@@ -12,12 +13,13 @@ import re
 import socketserver
 
 import db
+import game
 
 NODE_RE = re.compile(r"^[A-Za-z0-9_-]{1,30}$")
 
 
 def parse_line(line):
-    """한 줄을 (node, temp, hum, weight)로. weight는 없으면 None. 틀리면 ValueError."""
+    """한 줄을 (node, temp, hum, weight, tvoc)로. weight, tvoc은 없으면 None. 틀리면 ValueError."""
     try:
         msg = json.loads(line)
     except json.JSONDecodeError:
@@ -46,7 +48,16 @@ def parse_line(line):
         # 영점 근처 잡음으로 살짝 음수가 나올 수 있어 -100g까지 허용 (NaN도 여기서 걸림)
         if not (-100 <= weight <= 20000):
             raise ValueError("weight")
-    return node, temp, hum, weight
+
+    tvoc = msg.get("tvoc")
+    if tvoc is not None:
+        try:
+            tvoc = float(tvoc)
+        except (TypeError, ValueError):
+            raise ValueError("tvoc")
+        if not (0 <= tvoc <= 60000):  # SGP30 측정 범위 (NaN도 여기서 걸림)
+            raise ValueError("tvoc")
+    return node, temp, hum, weight, tvoc
 
 
 class NodeHandler(socketserver.StreamRequestHandler):
@@ -58,7 +69,13 @@ class NodeHandler(socketserver.StreamRequestHandler):
             if not line:
                 continue
             try:
-                db.save_measurement(*parse_line(line))
+                parsed = parse_line(line)
+                db.save_measurement(*parsed)
+                if parsed[3] is not None:
+                    try:
+                        game.update_desiccant(parsed[0], parsed[3])
+                    except Exception as e:  # 게임 쪽 실패가 측정 저장을 막으면 안 된다
+                        print(f"[tcp] 제습제 갱신 실패: {e}")
                 self.wfile.write(b"OK\n")
             except ValueError as e:
                 self.wfile.write(f"ERR {e}\n".encode())

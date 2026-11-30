@@ -10,8 +10,8 @@ import tcp_server
 rows = []
 
 
-def fake_save(node, temperature, humidity, weight=None):
-    rows.append({"node": node, "temperature": temperature, "humidity": humidity, "weight": weight, "ts": 1_800_000_000})
+def fake_save(node, temperature, humidity, weight=None, tvoc=None):
+    rows.append({"node": node, "temperature": temperature, "humidity": humidity, "weight": weight, "tvoc": tvoc, "ts": 1_800_000_000})
 
 
 def fake_latest():
@@ -25,14 +25,19 @@ tcp_server.db.save_measurement = fake_save
 appmod.db.latest_measurements = fake_latest
 
 # parse_line
-assert tcp_server.parse_line('{"node":"closet1","temp":24,"hum":62}') == ("closet1", 24.0, 62.0, None)
+assert tcp_server.parse_line('{"node":"closet1","temp":24,"hum":62}') == ("closet1", 24.0, 62.0, None, None)
 assert tcp_server.parse_line('{"node":"closet1","temp":24,"hum":62,"weight":312.5}')[3] == 312.5
+assert tcp_server.parse_line('{"node":"c","temp":24,"hum":62,"tvoc":120}')[4] == 120.0
+assert tcp_server.parse_line('{"node":"c","temp":24,"hum":62,"tvoc":0}')[4] == 0.0
+assert tcp_server.parse_line('{"node":"c","temp":24,"hum":62,"tvoc":60000}')[4] == 60000.0
 assert tcp_server.parse_line('{"node":"c","temp":24,"hum":62,"weight":-3}')[3] == -3.0  # 영점 잡음 허용
 for bad, why in [("hello", "json"), ("[1]", "json"), ('{"temp":1,"hum":1}', "node"),
                  ('{"node":"a b","temp":1,"hum":1}', "node"), ('{"node":"a","temp":"x","hum":1}', "temp/hum"),
                  ('{"node":"a","temp":20,"hum":150}', "range"), ('{"node":"a","temp":NaN,"hum":50}', "range"),
                  ('{"node":"a","temp":20,"hum":50,"weight":"x"}', "weight"), ('{"node":"a","temp":20,"hum":50,"weight":-500}', "weight"),
-                 ('{"node":"a","temp":20,"hum":50,"weight":NaN}', "weight")]:
+                 ('{"node":"a","temp":20,"hum":50,"weight":NaN}', "weight"),
+                 ('{"node":"a","temp":20,"hum":50,"tvoc":"x"}', "tvoc"), ('{"node":"a","temp":20,"hum":50,"tvoc":-1}', "tvoc"),
+                 ('{"node":"a","temp":20,"hum":50,"tvoc":60001}', "tvoc"), ('{"node":"a","temp":20,"hum":50,"tvoc":NaN}', "tvoc")]:
     try:
         tcp_server.parse_line(bad)
         raise AssertionError(f"통과하면 안 됨: {bad}")
@@ -45,7 +50,7 @@ threading.Thread(target=srv.serve_forever, daemon=True).start()
 with socket.create_connection(srv.server_address) as s:
     f = s.makefile("rwb")
     for line in [b'{"node":"closet1","temp":24.5,"hum":61}\n', b'oops\n', b'{"node":"shoe","temp":20,"hum":70}\n',
-                 b'{"node":"closet1","temp":25,"hum":63,"weight":310}\n']:
+                 b'{"node":"closet1","temp":25,"hum":63,"weight":310,"tvoc":150}\n']:
         f.write(line); f.flush()
     replies = [f.readline().strip() for _ in range(4)]
 assert replies == [b"OK", b"ERR json", b"OK", b"OK"], replies
@@ -59,8 +64,8 @@ with c.session_transaction() as sess:
     sess["user_id"], sess["username"] = 1, "mold"
 data = c.get("/api/latest").get_json()
 assert data == [
-    {"node": "closet1", "temp": 25.0, "hum": 63.0, "weight": 310.0, "ts": 1_800_000_000},
-    {"node": "shoe", "temp": 20.0, "hum": 70.0, "weight": None, "ts": 1_800_000_000},
+    {"node": "closet1", "temp": 25.0, "hum": 63.0, "weight": 310.0, "tvoc": 150.0, "ts": 1_800_000_000},
+    {"node": "shoe", "temp": 20.0, "hum": 70.0, "weight": None, "tvoc": None, "ts": 1_800_000_000},
 ], data
 
 # 습도 기록: 1시간 = 60초 구간 60개, 빈 구간은 null, 범위 밖 구간은 버림

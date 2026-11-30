@@ -1,7 +1,9 @@
-"""센서 노드: DHT11(온습도) + HX711 로드셀(제습제 무게)을 읽어 서버로 보낸다 (라즈베리파이).
+"""센서 노드: DHT11(온습도) + HX711 로드셀(제습제 무게) + SGP30(TVOC)을 읽어 서버로 보낸다 (라즈베리파이).
 
 설치: pip install adafruit-circuitpython-dht   (+ sudo apt install libgpiod2)
 실행: SERVER_HOST=192.168.0.10 NODE_NAME=closet1 python3 dht_node.py
+SGP30(I2C, SDA 3번·SCL 5번 핀, 주소 0x58): pip install adafruit-circuitpython-sgp30
+  확인: sudo i2cdetect -y 1 (58이 보여야 함). 없거나 SGP30=0이면 tvoc 없이 동작, 켠 뒤 15초는 안 보냄
 로드셀 보정(처음 한 번): python3 dht_node.py calibrate  → 나온 HX711_OFFSET, HX711_SCALE을 환경변수로
   보정값이 없으면 무게는 보내지 않는다 (엉터리 값 저장 방지)
 
@@ -33,6 +35,30 @@ if HX_OFFSET and HX_SCALE:
     from hx711 import HX711, to_grams
 
     scale = HX711(HX_DT, HX_SCK)
+
+# SGP30: 없어도 노드는 돌아가야 해서 실패하면 tvoc만 빼고 계속한다
+sgp = None
+SGP_WARMUP = 15  # 켠 직후 값이 불안정한 시간(초)
+sgp_ready_at = 0
+if os.environ.get("SGP30") != "0":
+    try:
+        import adafruit_sgp30
+
+        sgp = adafruit_sgp30.Adafruit_SGP30(board.I2C())
+        sgp.iaq_init()
+        sgp_ready_at = time.time() + SGP_WARMUP
+    except Exception as e:
+        print(f"SGP30 초기화 실패, TVOC 없이 계속: {e}")
+
+
+def read_tvoc():
+    if sgp is None or time.time() < sgp_ready_at:
+        return None
+    try:
+        return sgp.TVOC
+    except Exception as e:
+        print(f"SGP30 읽기 실패: {e}")
+        return None
 
 
 def read_weight():
@@ -87,10 +113,13 @@ def main():
                         w = read_weight()
                         if w is not None:
                             msg["weight"] = w
+                        v = read_tvoc()
+                        if v is not None:
+                            msg["tvoc"] = v
                         f.write((json.dumps(msg) + "\n").encode())
                         f.flush()
                         reply = f.readline().decode().strip()
-                        print(f"{t}°C {h}%" + (f" {w}g" if w is not None else "") + f" -> {reply}")
+                        print(f"{t}°C {h}%" + (f" {w}g" if w is not None else "") + (f" {v}ppb" if v is not None else "") + f" -> {reply}")
                         if not reply:
                             raise ConnectionError("서버가 연결을 끊음")
                     time.sleep(INTERVAL)
