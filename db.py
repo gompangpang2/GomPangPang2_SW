@@ -124,6 +124,22 @@ def set_mission(user_id, mission, state, started_at=None, done_at=None, baseline
         )
 
 
+def finish_mission(user_id, mission, now, prev):
+    """미션을 완료로 바꾼다. 읽은 뒤(prev) 다른 요청이 먼저 바꿨으면 False → 보상 중복 지급 방지."""
+    with connect() as conn, conn.cursor() as cur:
+        if prev is None:
+            return cur.execute(
+                """INSERT IGNORE INTO missions (user_id, mission, state, started_at, done_at)
+                   VALUES (%s, %s, 'done', FROM_UNIXTIME(%s), FROM_UNIXTIME(%s))""",
+                (user_id, mission, now, now),
+            ) == 1
+        return cur.execute(
+            """UPDATE missions SET state = 'done', done_at = FROM_UNIXTIME(%s)
+               WHERE user_id = %s AND mission = %s AND state = %s AND done_at <=> FROM_UNIXTIME(%s)""",
+            (now, user_id, mission, prev["state"], prev["done_at"]),
+        ) == 1
+
+
 def clear_mission(user_id, mission):
     with connect() as conn, conn.cursor() as cur:
         cur.execute("DELETE FROM missions WHERE user_id = %s AND mission = %s", (user_id, mission))

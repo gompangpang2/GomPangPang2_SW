@@ -127,4 +127,12 @@ assert hx.read_raw() == -1000 and SCK.rises == 25, (SCK.rises)
 assert hx711.to_signed24(0x7FFFFF) == 8388607 and hx711.to_signed24(0x800000) == -8388608
 assert hx711.to_grams(84000 + 420 * 250, 84000, 420) == 250
 
+# 노드 토큰: 정해져 있으면 맞는 토큰만 통과
+assert tcp_server.parse_line('{"node":"a","temp":20,"hum":50,"token":"s3cret"}', "s3cret")[0] == "a"
+for bad in ['{"node":"a","temp":20,"hum":50}', '{"node":"a","temp":20,"hum":50,"token":"nope"}']:
+    try:
+        tcp_server.parse_line(bad, "s3cret"); raise AssertionError("토큰 없이 통과하면 안 됨")
+    except ValueError as e:
+        assert str(e) == "auth"
+
 print("all sensor tests passed")

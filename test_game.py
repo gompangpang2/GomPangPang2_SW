@@ -44,6 +44,21 @@ db.get_missions = lambda u: {k[1]: dict(v) for k, v in state["missions"].items()
 db.set_mission = lambda u, m, s, st=None, d=None, b=None, bt=None: state["missions"].__setitem__(
     (u, m), {"state": s, "started_at": st, "done_at": d, "baseline": b, "baseline_tvoc": bt})
 db.clear_mission = lambda u, m: state["missions"].pop((u, m), None)
+
+
+def finish(u, m, now, prev):
+    """진짜 SQL과 같은 compare-and-set: 읽은 뒤 바뀌었으면 실패"""
+    cur = state["missions"].get((u, m))
+    pick = lambda r: r and (r["state"], r.get("done_at"))
+    if pick(cur) != pick(prev):
+        return False
+    row = dict(cur or {"started_at": now, "baseline": None, "baseline_tvoc": None})
+    row.update(state="done", done_at=now)
+    state["missions"][(u, m)] = row
+    return True
+
+
+db.finish_mission = finish
 db.get_desiccants = lambda: [dict(v, node=k) for k, v in sorted(state["desics"].items())]
 db.get_desiccant = lambda n: ({"node": n, **state["desics"][n]} if n in state["desics"] else None)
 def upsert(n, b, l, r):
@@ -119,7 +134,14 @@ assert ok and rew == {"xp": 50, "coins": 50} and ep(1) == {"xp": 50, "coins": 50
 assert not game.do_mission(1, "desiccant", T + 1)[0] and ep(1)["xp"] == 50
 assert ids(T + 100)["desiccant"] == "cooldown"
 state["desics"]["a"]["replaced_at"] = T + 200                                          # 다음 교체
-assert ids(T + 300)["desiccant"] == "claimable"
+assert ids(T + 300)["desiccant"] != "claimable"     # 24시간 안의 교체로는 보상 반복 불가 (가짜 교체 방지)
+assert ids(T + 86400)["desiccant"] == "claimable"
+
+# 동시에 온 두 요청: 둘 다 같은 상태를 읽어도 보상은 한 번만
+reset(); W("clear")
+stale = db.get_missions(1).get("brief")
+assert db.finish_mission(1, "brief", T, stale) is True
+assert db.finish_mission(1, "brief", T, stale) is False
 
 # brief: 하루 한 번 (한국 날짜 기준), 다음 날 다시
 reset(); W("clear")

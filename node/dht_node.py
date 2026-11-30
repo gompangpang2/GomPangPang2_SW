@@ -110,6 +110,8 @@ def main():
                     if reading:
                         t, h = reading
                         msg = {"node": NODE, "temp": t, "hum": h}
+                        if os.environ.get("NODE_TOKEN"):
+                            msg["token"] = os.environ["NODE_TOKEN"]
                         w = read_weight()
                         if w is not None:
                             msg["weight"] = w

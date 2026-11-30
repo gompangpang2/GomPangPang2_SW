@@ -7,6 +7,7 @@
         ERR <이유>    형식이 틀려 버림
 연결은 계속 유지하고 여러 줄을 보내도 된다. 노드마다 스레드 하나.
 """
+import hmac
 import json
 import os
 import re
@@ -16,9 +17,11 @@ import db
 import game
 
 NODE_RE = re.compile(r"^[A-Za-z0-9_-]{1,30}$")
+# shortcut: 같은 네트워크면 평문 토큰을 엿볼 수 있음, 학교망 밖에 열 거면 TLS나 HMAC 서명으로 교체
+NODE_TOKEN = os.environ.get("NODE_TOKEN") or None
 
 
-def parse_line(line):
+def parse_line(line, token=None):
     """한 줄을 (node, temp, hum, weight, tvoc)로. weight, tvoc은 없으면 None. 틀리면 ValueError."""
     try:
         msg = json.loads(line)
@@ -26,6 +29,9 @@ def parse_line(line):
         raise ValueError("json")
     if not isinstance(msg, dict):
         raise ValueError("json")
+    # NODE_TOKEN이 정해져 있으면 토큰이 맞는 노드만 받는다 (가짜 센서값으로 미션 보상 조작 방지)
+    if token is not None and not hmac.compare_digest(str(msg.get("token", "")).encode(), token.encode()):
+        raise ValueError("auth")
 
     node = msg.get("node")
     if not isinstance(node, str) or not NODE_RE.match(node):
@@ -69,7 +75,7 @@ class NodeHandler(socketserver.StreamRequestHandler):
             if not line:
                 continue
             try:
-                parsed = parse_line(line)
+                parsed = parse_line(line, NODE_TOKEN)
                 db.save_measurement(*parsed)
                 if parsed[3] is not None:
                     try:

@@ -12,6 +12,7 @@ DESICCANT_CAPACITY_G = float(os.environ.get("DESICCANT_CAPACITY_G", 200))
 REMOVED_G = 30          # 이보다 가벼우면 용기를 뺀 것
 REPLACED_DROP_G = 30    # 마지막 무게보다 이만큼 줄면 교체
 SATURATED = 0.8
+DESIC_CLAIM_GAP = 86400  # 제습제 보상은 24시간에 한 번까지
 VENT_TVOC_RATIO = 0.7  # 환기 성공: TVOC가 시작 때의 70% 이하
 VENT_DROP = 3           # 환기 성공: 실내 습도가 이만큼 내려가면
 VENT_WINDOW = 3600
@@ -103,7 +104,7 @@ def mission_states(now, weather_, inside, desics, rows):
 
     row = rows.get("desiccant")
     done_at = (row or {}).get("done_at") or 0
-    if any(d["replaced_at"] and d["replaced_at"] > done_at for d in desics):
+    if any(d["replaced_at"] and d["replaced_at"] > done_at for d in desics) and now - done_at >= DESIC_CLAIM_GAP:
         add("desiccant", "claimable")
     elif any(d["saturation"] >= SATURATED for d in desics):
         add("desiccant", "available")  # 교체는 센서가 알아챈다: 버튼 없음
@@ -151,9 +152,7 @@ def _context(user_id, now, sky=None, day=None):
     inside = db.inside_max_humidity()
     rows = db.get_missions(user_id)
     outcome = vent_outcome(rows.get("ventilate"), inside and inside["hum"], now, inside and inside["tvoc"])
-    if outcome == "done":
-        db.set_mission(user_id, "ventilate", "done", rows["ventilate"]["started_at"], now, rows["ventilate"]["baseline"],
-                       rows["ventilate"].get("baseline_tvoc"))
+    if outcome == "done" and db.finish_mission(user_id, "ventilate", now, rows["ventilate"]):
         db.add_reward(user_id, MISSIONS["ventilate"]["xp"], MISSIONS["ventilate"]["coins"])
     elif outcome == "expired":
         db.clear_mission(user_id, "ventilate")
@@ -188,7 +187,8 @@ def do_mission(user_id, mid, now=None, sky=None, day=None):
     if mid == "ventilate":
         db.set_mission(user_id, mid, "running", now, None, inside["hum"], inside["tvoc"])
         return True, "창문을 열어 주세요. 1시간 안에 습도가 3%p 내려가거나 공기질이 좋아지면 완료돼요.", None
-    db.set_mission(user_id, mid, "done", now, now)
+    if not db.finish_mission(user_id, mid, now, rows.get(mid)):
+        return False, "이미 처리됐어요.", None  # 동시에 온 다른 요청이 먼저 완료함
     db.add_reward(user_id, m["reward"]["xp"], m["reward"]["coins"])
     return True, "완료! 보상을 받았어요.", m["reward"]
 
