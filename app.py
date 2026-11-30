@@ -111,7 +111,7 @@ def api_latest():
         return jsonify(error="DB에 연결할 수 없어요."), 503
     return jsonify([
         {"node": r["node"], "temp": r["temperature"], "hum": r["humidity"],
-         "ts": int(r["ts"])}
+         "weight": r["weight"], "ts": int(r["ts"])}
         for r in rows
     ])
 

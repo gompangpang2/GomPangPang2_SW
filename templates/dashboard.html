@@ -110,6 +110,7 @@
         <div class="vals">
           <div><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4v10.5a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z"/></svg>온도</span><strong>${n.temp.toFixed(1)}°C</strong></div>
           <div><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.7s-6 6.6-6 11.3a6 6 0 0 0 12 0c0-4.7-6-11.3-6-11.3Z"/></svg>습도</span><strong>${n.hum.toFixed(0)}%</strong></div>
+          ${n.weight == null ? '' : `<div><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8h12l2 12H4L6 8Z"/><path d="M9 8a3 3 0 0 1 6 0"/></svg>제습제</span><strong>${Math.max(0, n.weight).toFixed(0)}g</strong></div>`}
         </div>
         <div class="meter" aria-hidden="true"><i style="width:${Math.min(100, n.hum)}%"></i></div>
         <time>${new Date(n.ts * 1000).toLocaleTimeString('ko-KR')} 측정</time>

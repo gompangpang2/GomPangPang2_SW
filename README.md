@@ -84,6 +84,7 @@ python3 app.py
 | `node` | 노드 이름. 영문, 숫자, `_`, `-`로 1~30자 |
 | `temp` | 온도(°C). -40~80 |
 | `hum` | 습도(%). 0~100 |
+| `weight` | (선택) 제습제 무게(g). -100~20000. 로드셀이 없으면 빼면 된다 |
 
 서버는 줄마다 한 줄로 답합니다.
 
@@ -94,6 +95,7 @@ python3 app.py
 | `ERR node` | 노드 이름이 틀림 |
 | `ERR temp/hum` | 온도나 습도가 숫자가 아님 |
 | `ERR range` | 값이 범위를 벗어남 |
+| `ERR weight` | 무게가 숫자가 아니거나 범위를 벗어남 |
 | `ERR server` | DB 저장 실패 |
 
 연결은 끊지 않고 계속 보내도 됩니다.
@@ -105,6 +107,31 @@ python3 app.py
 ```bash
 pip install adafruit-circuitpython-dht && sudo apt install -y libgpiod2
 SERVER_HOST=<서버 파이 IP> NODE_NAME=closet1 python3 node/dht_node.py
+```
+
+### 로드셀 (HX711, 제습제 무게)
+
+HX711 앰프를 같은 노드 파이에 연결한다. 추가 라이브러리는 필요 없고, DHT11과 같은 Blinka로 읽는다.
+
+| HX711 | 라즈베리파이 핀 |
+| --- | --- |
+| VCC | 1번 (3.3V) |
+| GND | 9번 (GND) |
+| DT | 29번 (GPIO5) — 다르면 `HX711_DT=D번호` |
+| SCK | 31번 (GPIO6) — 다르면 `HX711_SCK=D번호` |
+
+**처음 한 번 보정** (로드셀마다 값이 달라서 꼭 필요):
+
+```bash
+python3 node/dht_node.py calibrate
+```
+
+빈 저울 → Enter → 무게를 아는 물건을 올리고 그 무게(g) 입력 순서로 진행한다. 나온 `HX711_OFFSET`, `HX711_SCALE` 두 줄을 `.env`에 넣으면 `./start.sh`가 노드에 넘겨 준다. 보정값이 없으면 무게는 보내지 않는다.
+
+**이미 만든 DB에는 칸을 하나 추가**해야 한다 (새로 만드는 DB는 `schema.sql`에 포함됨):
+
+```sql
+ALTER TABLE gompang.measurements ADD COLUMN weight FLOAT NULL AFTER humidity;
 ```
 
 ## 테스트

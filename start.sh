@@ -41,6 +41,8 @@ tmux new-session -d -s "$SESSION" -n web "${ENVS[@]}" \
   "source $VENV/bin/activate && python3 app.py; echo; echo '서버가 멈췄어요. Enter를 누르면 창이 닫혀요.'; read"
 if [ "${NODE:-1}" = 1 ]; then
   tmux new-window -t "$SESSION" -n node \
+    -e HX711_OFFSET="${HX711_OFFSET:-}" -e HX711_SCALE="${HX711_SCALE:-}" \
+    -e HX711_DT="${HX711_DT:-D5}" -e HX711_SCK="${HX711_SCK:-D6}" \
     "source $VENV/bin/activate && sleep 3 && SERVER_HOST=127.0.0.1 NODE_NAME=$NODE_NAME python3 node/dht_node.py; echo; echo '노드가 멈췄어요. Enter를 누르면 창이 닫혀요.'; read"
 fi
 

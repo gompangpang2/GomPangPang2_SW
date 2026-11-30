@@ -36,11 +36,11 @@ def create_user(username, password_hash):
         return False
 
 
-def save_measurement(node, temperature, humidity):
+def save_measurement(node, temperature, humidity, weight=None):
     with connect() as conn, conn.cursor() as cur:
         cur.execute(
-            "INSERT INTO measurements (node, temperature, humidity) VALUES (%s, %s, %s)",
-            (node, temperature, humidity),
+            "INSERT INTO measurements (node, temperature, humidity, weight) VALUES (%s, %s, %s, %s)",
+            (node, temperature, humidity, weight),
         )
 
 
@@ -49,7 +49,7 @@ def latest_measurements():
     with connect() as conn, conn.cursor() as cur:
         cur.execute(
             """
-            SELECT m.node, m.temperature, m.humidity, UNIX_TIMESTAMP(m.measured_at) AS ts
+            SELECT m.node, m.temperature, m.humidity, m.weight, UNIX_TIMESTAMP(m.measured_at) AS ts
             FROM measurements m
             JOIN (SELECT node, MAX(id) AS id FROM measurements GROUP BY node) last ON last.id = m.id
             ORDER BY m.node

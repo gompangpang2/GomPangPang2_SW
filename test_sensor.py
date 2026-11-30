@@ -10,8 +10,8 @@ import tcp_server
 rows = []
 
 
-def fake_save(node, temperature, humidity):
-    rows.append({"node": node, "temperature": temperature, "humidity": humidity, "ts": 1_800_000_000})
+def fake_save(node, temperature, humidity, weight=None):
+    rows.append({"node": node, "temperature": temperature, "humidity": humidity, "weight": weight, "ts": 1_800_000_000})
 
 
 def fake_latest():
@@ -25,10 +25,14 @@ tcp_server.db.save_measurement = fake_save
 appmod.db.latest_measurements = fake_latest
 
 # parse_line
-assert tcp_server.parse_line('{"node":"closet1","temp":24,"hum":62}') == ("closet1", 24.0, 62.0)
+assert tcp_server.parse_line('{"node":"closet1","temp":24,"hum":62}') == ("closet1", 24.0, 62.0, None)
+assert tcp_server.parse_line('{"node":"closet1","temp":24,"hum":62,"weight":312.5}')[3] == 312.5
+assert tcp_server.parse_line('{"node":"c","temp":24,"hum":62,"weight":-3}')[3] == -3.0  # 영점 잡음 허용
 for bad, why in [("hello", "json"), ("[1]", "json"), ('{"temp":1,"hum":1}', "node"),
                  ('{"node":"a b","temp":1,"hum":1}', "node"), ('{"node":"a","temp":"x","hum":1}', "temp/hum"),
-                 ('{"node":"a","temp":20,"hum":150}', "range"), ('{"node":"a","temp":NaN,"hum":50}', "range")]:
+                 ('{"node":"a","temp":20,"hum":150}', "range"), ('{"node":"a","temp":NaN,"hum":50}', "range"),
+                 ('{"node":"a","temp":20,"hum":50,"weight":"x"}', "weight"), ('{"node":"a","temp":20,"hum":50,"weight":-500}', "weight"),
+                 ('{"node":"a","temp":20,"hum":50,"weight":NaN}', "weight")]:
     try:
         tcp_server.parse_line(bad)
         raise AssertionError(f"통과하면 안 됨: {bad}")
@@ -41,7 +45,7 @@ threading.Thread(target=srv.serve_forever, daemon=True).start()
 with socket.create_connection(srv.server_address) as s:
     f = s.makefile("rwb")
     for line in [b'{"node":"closet1","temp":24.5,"hum":61}\n', b'oops\n', b'{"node":"shoe","temp":20,"hum":70}\n',
-                 b'{"node":"closet1","temp":25,"hum":63}\n']:
+                 b'{"node":"closet1","temp":25,"hum":63,"weight":310}\n']:
         f.write(line); f.flush()
     replies = [f.readline().strip() for _ in range(4)]
 assert replies == [b"OK", b"ERR json", b"OK", b"OK"], replies
@@ -55,8 +59,8 @@ with c.session_transaction() as sess:
     sess["user_id"], sess["username"] = 1, "mold"
 data = c.get("/api/latest").get_json()
 assert data == [
-    {"node": "closet1", "temp": 25.0, "hum": 63.0, "ts": 1_800_000_000},
-    {"node": "shoe", "temp": 20.0, "hum": 70.0, "ts": 1_800_000_000},
+    {"node": "closet1", "temp": 25.0, "hum": 63.0, "weight": 310.0, "ts": 1_800_000_000},
+    {"node": "shoe", "temp": 20.0, "hum": 70.0, "weight": None, "ts": 1_800_000_000},
 ], data
 
 # 습도 기록: 1시간 = 60초 구간 60개, 빈 구간은 null, 범위 밖 구간은 버림
@@ -88,5 +92,34 @@ def boom():
     raise RuntimeError("db down")
 appmod.db.latest_measurements = boom
 assert c.get("/api/latest").status_code == 503
+
+# HX711: 가짜 핀으로 비트 읽기 순서와 부호 확인
+import sys, types
+sys.path.insert(0, "node")
+fake = types.SimpleNamespace(Direction=types.SimpleNamespace(INPUT=0, OUTPUT=1))
+class Pin:
+    def __init__(self, name): self.name, self.value, self.direction = name, False, None
+bits = [int(b) for b in format((-1000) & 0xFFFFFF, "024b")]  # -1000을 24비트로
+class DT(Pin):
+    @property
+    def value(self): return bits[min(sck.rises - 1, 23)] if sck.rises else 0
+    @value.setter
+    def value(self, v): pass
+class SCK(Pin):
+    rises = 0
+    @property
+    def value(self): return self._v
+    @value.setter
+    def value(self, v):
+        if v and not getattr(self, "_v", False): SCK.rises += 1
+        self._v = v
+sck = SCK("sck")
+fake.DigitalInOut = lambda pin: DT("dt") if pin == "DT" else sck
+sys.modules["digitalio"] = fake
+import hx711
+hx = hx711.HX711("DT", "SCK")
+assert hx.read_raw() == -1000 and SCK.rises == 25, (SCK.rises)
+assert hx711.to_signed24(0x7FFFFF) == 8388607 and hx711.to_signed24(0x800000) == -8388608
+assert hx711.to_grams(84000 + 420 * 250, 84000, 420) == 250
 
 print("all sensor tests passed")
