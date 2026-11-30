@@ -33,9 +33,7 @@ def login_required(view):
 
 @app.route("/")
 def index():
-    if "user_id" in session:
-        return redirect(url_for("dashboard"))
-    return render_template("landing.html")
+    return redirect(url_for("dashboard" if "user_id" in session else "login"))
 
 
 @app.errorhandler(pymysql.MySQLError)

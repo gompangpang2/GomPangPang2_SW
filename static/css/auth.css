@@ -30,6 +30,12 @@ body {
     var(--page);
 }
 
+body:not(.app)::before {
+  content: ""; position: fixed; inset: -60px; z-index: -1;
+  background: url("../img/home.webp") center / cover;
+  filter: blur(34px) saturate(1.1) brightness(1.02);
+}
+
 /* 흰 카드: 항상 좌우 */
 .shell {
   width: 100%;
@@ -39,78 +45,82 @@ body {
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: clamp(16px, 4vw, 56px);
   padding: clamp(12px, 2vw, 22px);
-  background: var(--card);
+  background: rgba(255, 255, 255, 0.82);
+  backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.9);
   border-radius: clamp(22px, 3vw, 32px);
-  box-shadow: 0 30px 60px rgba(90, 50, 170, 0.12), 0 4px 0 rgba(139, 92, 246, 0.08);
+  box-shadow: 0 40px 80px rgba(70, 35, 120, 0.25), inset 0 1px 0 #fff;
 }
 
-/* ───── 왼쪽 일러스트 패널 ───── */
+/* ───── 왼쪽: 아늑한 방 장면 ───── */
 .art {
   position: relative;
   overflow: hidden;
   border-radius: clamp(16px, 2.4vw, 24px);
-  background: linear-gradient(160deg, #f4eeff, var(--art));
+  /* 창문에서 들어오는 빛이 퍼지는 벽 */
+  background:
+    radial-gradient(ellipse 70% 55% at 50% 30%, #fff4e8 0%, rgba(255, 244, 232, 0) 70%),
+    linear-gradient(#d9c7f3, #c7aeea 70%);
+  box-shadow: inset 0 0 60px rgba(60, 30, 110, 0.25);
 }
 .brand {
-  position: absolute; left: 22px; top: 18px; z-index: 3;
-  font-family: var(--round);
-  font-size: 20px;
-  color: var(--violet-deep);
+  position: absolute; left: 22px; top: 18px; z-index: 5;
+  font-family: var(--round); font-size: 22px; color: #fff;
+  text-shadow: 0 2px 0 #9a7be6, 0 4px 10px rgba(70, 35, 120, .35);
 }
-
-/* 캐릭터: 크게, 프레임 밖으로 살짝 잘리게 */
+/* 아치형 창문 */
+.arch {
+  position: absolute; left: 50%; top: 9%; z-index: 1;
+  width: 44%; aspect-ratio: 4 / 5; transform: translateX(-50%);
+  border: 10px solid #fdfaf5; border-radius: 999px 999px 12px 12px;
+  background:
+    radial-gradient(circle at 70% 28%, #fff7c2 0 9%, rgba(255, 230, 140, .55) 10%, transparent 24%),
+    linear-gradient(#8fcaf8, #dff1ff 75%);
+  box-shadow: 0 10px 22px rgba(70, 35, 120, .28), inset 0 0 0 2px rgba(120, 90, 170, .15);
+  overflow: hidden;
+}
+.arch::before, .arch::after { content: ""; position: absolute; background: #fdfaf5; }
+.arch::before { left: calc(50% - 4px); top: 0; bottom: 0; width: 8px; }
+.arch::after { top: 48%; left: 0; right: 0; height: 8px; }
+.arch i { position: absolute; height: 16%; border-radius: 999px; background: #fff; opacity: .9; }
+.arch i:first-child { width: 46%; left: 6%; top: 30%; }
+.arch i:last-child { width: 36%; right: -4%; top: 58%; }
+/* 크림색 커튼 + 보라 끈 */
+.drape {
+  position: absolute; top: 5%; z-index: 2; width: 13%; height: 54%;
+  background: repeating-linear-gradient(90deg, #fbf1e4 0 9px, #efdfca 9px 15px);
+  box-shadow: 0 8px 18px rgba(70, 35, 120, .2);
+}
+.drape.l { left: 17%; border-radius: 0 0 50% 30%; }
+.drape.r { right: 17%; border-radius: 0 0 30% 50%; }
+.drape::after { content: ""; position: absolute; left: -6%; right: -6%; top: 52%; height: 7%; border-radius: 6px; background: #9474ec; }
+/* 따뜻한 조명 */
+.glow { position: absolute; left: -10%; top: 30%; z-index: 0; width: 60%; aspect-ratio: 1; border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 214, 150, .55), transparent 65%); }
+/* 나무 마루: 원근감을 주려고 살짝 눕힘 */
+.wood {
+  position: absolute; left: -25%; right: -25%; bottom: 0; height: 36%; z-index: 2;
+  background:
+    linear-gradient(rgba(255, 226, 180, .45), rgba(120, 70, 30, .15)),
+    repeating-linear-gradient(90deg, #d8a46f 0 64px, #c38c55 64px 66px, #dcac79 66px 130px, #c38c55 130px 132px);
+  transform: perspective(500px) rotateX(38deg); transform-origin: bottom;
+  box-shadow: 0 -6px 14px rgba(70, 35, 120, .18);
+}
+.rug {
+  position: absolute; left: 50%; bottom: 7%; z-index: 3; width: 64%; height: 13%; transform: translateX(-50%);
+  border-radius: 50%;
+  background: radial-gradient(ellipse, #b69bf0 0 38%, #fff 39% 44%, #a183ea 45% 62%, #f3ecff 63% 68%, #9a7be6 69%);
+  box-shadow: 0 6px 12px rgba(70, 35, 120, .25);
+}
+/* 3D 눅눅이: 러그 위에 */
 .mascot {
-  position: absolute;
-  z-index: 1;
-  width: 122%;
-  left: -40%;
-  bottom: -12%;
-  filter: drop-shadow(10px 14px 0 rgba(139, 92, 246, 0.18));
+  position: absolute; left: 50%; bottom: 9%; z-index: 4;
+  width: 62%; transform: translateX(-50%);
+  filter: drop-shadow(0 14px 14px rgba(60, 30, 100, .35));
   animation: bob 4.5s ease-in-out infinite;
 }
-@keyframes bob { 50% { transform: translateY(-8px) rotate(-1deg); } }
+@keyframes bob { 50% { transform: translate(-50%, -10px); } }
 @media (prefers-reduced-motion: reduce) { .mascot { animation: none; } }
-
-/* 습도 센서 카드 */
-.sensor {
-  position: absolute; right: 10%; top: 12%; z-index: 2;
-  width: clamp(96px, 34%, 150px);
-  padding: 12px 14px;
-  background: #fff;
-  border: 2.5px solid var(--outline);
-  border-radius: 16px;
-  box-shadow: 6px 6px 0 var(--lilac);
-  transform: rotate(8deg);
-}
-.sensor .label { display: block; font-size: 11px; color: var(--muted); font-weight: 600; }
-.sensor strong { display: block; font-family: var(--round); font-size: clamp(22px, 3vw, 30px); color: var(--violet-deep); line-height: 1.2; }
-.sensor .bars { display: flex; align-items: flex-end; gap: 6px; height: 34px; margin-top: 6px; }
-.sensor .bars i {
-  flex: 1; height: var(--h);
-  background: var(--lilac);
-  border: 2px solid var(--outline);
-  border-radius: 4px 4px 2px 2px;
-}
-.sensor .bars i:last-child { background: var(--violet); }
-
-/* 체크리스트 장식 */
-.checklist {
-  position: absolute; right: 10%; top: 44%; z-index: 2;
-  padding: 10px 12px;
-  background: rgba(255, 255, 255, 0.85);
-  border-radius: 14px;
-  display: grid; gap: 10px;
-}
-.checklist span { display: flex; align-items: center; gap: 8px; }
-.checklist i {
-  width: 14px; height: 14px; border-radius: 50%;
-  background: #fff; border: 2.5px solid var(--outline);
-}
-.checklist b {
-  width: clamp(40px, 7vw, 64px); height: 12px; border-radius: 6px;
-  background: var(--lilac); border: 2.5px solid var(--outline);
-}
-.checklist b.short { width: clamp(28px, 5vw, 44px); }
 
 /* ───── 오른쪽 폼 ───── */
 .panel {
@@ -131,6 +141,14 @@ h1 {
   color: var(--ink);
 }
 .sub { margin: 6px 0 28px; text-align: center; font-size: 13px; color: var(--muted); }
+/* 로그인·회원가입 제목: 하얀 말랑한 입체 글씨 */
+.panel > h1 {
+  font-size: clamp(32px, 3.8vw, 42px); color: #fff;
+  text-shadow:
+    2px 0 0 #8b6ad9, -2px 0 0 #8b6ad9, 0 2px 0 #8b6ad9, 0 -2px 0 #8b6ad9,
+    2px 2px 0 #8b6ad9, -2px 2px 0 #8b6ad9, 2px -2px 0 #8b6ad9, -2px -2px 0 #8b6ad9,
+    0 5px 0 #6f4fc8, 0 10px 16px rgba(70, 35, 120, .35);
+}
 
 form { display: flex; flex-direction: column; }
 form > label:not(.remember) { font-size: 14px; font-weight: 700; margin: 0 0 7px; }
@@ -141,12 +159,12 @@ form > label:not(.remember) { font-size: 14px; font-weight: 700; margin: 0 0 7px
   align-items: center;
   margin-bottom: 18px;
   background: #fff;
-  border: 2px solid var(--line);
-  border-radius: 12px;
-  box-shadow: 0 3px 0 var(--line);
+  border: 1.5px solid rgba(139, 92, 246, .18);
+  border-radius: 16px;
+  box-shadow: inset 0 2px 4px rgba(60, 30, 120, .06), 0 8px 18px rgba(80, 50, 160, .10);
   transition: border-color .2s, box-shadow .2s;
 }
-.box:focus-within { border-color: var(--violet); box-shadow: 0 3px 0 var(--violet), 0 0 0 4px var(--focus); }
+.box:focus-within { border-color: var(--violet); box-shadow: 0 0 0 4px var(--focus), 0 8px 18px rgba(80, 50, 160, .14); }
 .ico, .eye svg {
   width: 18px; height: 18px;
   fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round;
@@ -193,15 +211,16 @@ form > label:not(.remember) { font-size: 14px; font-weight: 700; margin: 0 0 7px
   font-family: var(--round);
   font-size: 18px;
   color: #fff;
-  background: var(--violet);
-  border: 2.5px solid var(--outline);
-  border-radius: 14px;
-  box-shadow: 0 5px 0 var(--outline);
+  background: linear-gradient(180deg, #b296fb, #7b55e0);
+  border: 0;
+  border-radius: 999px;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, .45), inset 0 -4px 0 rgba(60, 20, 140, .25), 0 10px 20px rgba(110, 70, 210, .35);
+  text-shadow: 0 1px 0 rgba(60, 20, 140, .4);
   cursor: pointer;
-  transition: transform .08s, box-shadow .08s, background .2s;
+  transition: transform .08s, box-shadow .08s, filter .2s;
 }
-.submit:hover { background: #9b70ff; }
-.submit:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--outline); }
+.submit:hover { filter: brightness(1.06); }
+.submit:active { transform: translateY(2px); box-shadow: inset 0 2px 0 rgba(255, 255, 255, .35), inset 0 -2px 0 rgba(60, 20, 140, .25), 0 4px 10px rgba(110, 70, 210, .3); }
 .submit:focus-visible { outline: 3px solid var(--lilac); outline-offset: 3px; }
 
 /* 서버 메시지: 제목 아래, 폼 위에 보이게 순서 조정 */
@@ -221,12 +240,20 @@ form > label:not(.remember) { font-size: 14px; font-weight: 700; margin: 0 0 7px
 .empty { margin: 0; padding: 16px; text-align: center; font-size: 13px; color: var(--muted); background: #faf7ff; border-radius: 14px; }
 
 .switch { margin: 22px 0 0; text-align: center; font-size: 13px; color: var(--muted); }
-.switch a { color: var(--violet-deep); font-weight: 700; text-underline-offset: 3px; }
+.switch a {
+  display: inline-block; margin-left: 6px; padding: 8px 16px; min-height: 36px;
+  font-weight: 700; color: #fff; text-decoration: none; border-radius: 999px;
+  background: linear-gradient(180deg, #9fdf9a, #5fb85a);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, .45), inset 0 -3px 0 rgba(30, 90, 30, .2), 0 6px 12px rgba(60, 140, 60, .3);
+  text-shadow: 0 1px 0 rgba(30, 90, 30, .35);
+}
+.switch a:hover { filter: brightness(1.05); }
+.switch a:focus-visible { outline: 3px solid var(--violet); outline-offset: 3px; }
 
 @media (max-width: 700px) {
   .shell { min-height: 520px; }
   .sub { margin-bottom: 20px; }
-  .brand { left: 12px; top: 10px; font-size: 15px; }
+  .brand { left: 12px; top: 10px; font-size: 16px; }
 }
 /* 폰: 그림 패널이 찌그러지므로 폼만 */
 @media (max-width: 560px) {
