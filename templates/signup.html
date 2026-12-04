@@ -1,44 +1,20 @@
-{% extends "base_auth.html" %}
-{% block title %}회원가입{% endblock %}
-
-{% block form %}
-<h1>회원가입</h1>
-<p class="sub">계정을 만들고 우리 집 옷장을 지켜 보세요</p>
-
-<form method="post" action="/signup" id="signup-form">
-  <label for="username">아이디</label>
-  <div class="box">
-    <svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg>
-    <input id="username" name="username" type="text" value="{{ username or '' }}" autocomplete="username" placeholder="사용할 아이디" required>
-  </div>
-
-  <label for="password">비밀번호</label>
-  <div class="box">
-    <svg class="ico" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
-    <input id="password" name="password" type="password" autocomplete="new-password" placeholder="8자 이상" minlength="8" required>
-    <button type="button" class="eye" aria-label="비밀번호 보기" aria-pressed="false">
-      <svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
-    </button>
-  </div>
-
-  <label for="password2">비밀번호 확인</label>
-  <div class="box">
-    <svg class="ico" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="m9 15.5 2 2 4-4"/></svg>
-    <input id="password2" name="password2" type="password" autocomplete="new-password" placeholder="비밀번호를 한 번 더" required>
-  </div>
-
-  <button type="submit" class="submit">회원가입</button>
-</form>
-
-<p class="switch">이미 계정이 있나요? <a href="{{ url_for('login') }}">로그인</a></p>
-{% endblock %}
-
-{% block script %}
-<script>
-  // 비밀번호 확인 불일치 시 제출 막기
-  const pw = document.getElementById('password'), pw2 = document.getElementById('password2');
-  const check = () => pw2.setCustomValidity(pw2.value && pw2.value !== pw.value ? '비밀번호가 서로 달라요' : '');
-  pw.addEventListener('input', check);
-  pw2.addEventListener('input', check);
-</script>
-{% endblock %}
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>회원가입 · 곰팡팡이</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
+  <link rel="preload" as="image" href="{{ url_for('static', filename='img/landing-room-3d.webp') }}?v=20261203i" fetchpriority="high"><link rel="preload" as="image" href="{{ url_for('static', filename='img/mascot.webp') }}?v=20261203i"><link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}?v=20261203j">
+</head>
+<body class="auth-page"><div class="auth-backdrop" aria-hidden="true"></div><div class="shell auth-shell">
+  <section class="art auth-art" aria-hidden="true"><a class="brand" href="{{ url_for('index') }}" tabindex="-1">곰팡팡이</a><p class="auth-slogan">날씨와 센서로 우리 집을 즐겁고 쾌적하게 관리해요!</p><img class="auth-mascot" src="{{ url_for('static', filename='img/mascot.webp') }}?v=20261203j" alt="" width="640" height="472" decoding="async"></section>
+  <main class="panel"><a class="auth-home" href="{{ url_for('index') }}" aria-label="처음 화면으로 돌아가기">‹ 처음으로</a><h1>회원가입</h1><p class="sub">계정을 만들고 눅눅이와 함께 시작해요!</p>
+    <form method="post" action="/signup" id="signup-form">
+      <label for="username">아이디</label><div class="box"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg><input id="username" name="username" type="text" value="{{ username or '' }}" autocomplete="username" placeholder="영문·숫자 3자 이상" pattern="[A-Za-z0-9_]{3,30}" required></div>
+      <label for="password">비밀번호</label><div class="box"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><input id="password" name="password" type="password" autocomplete="new-password" placeholder="8자 이상" minlength="8" required><button type="button" class="eye" aria-label="비밀번호 보기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
+      <label for="password2">비밀번호 확인</label><div class="box"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="m9 15.5 2 2 4-4"/></svg><input id="password2" name="password2" type="password" autocomplete="new-password" placeholder="비밀번호를 한 번 더" required></div>
+      <label for="email">이메일</label><div class="box"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></svg><input id="email" name="email" type="email" autocomplete="email" placeholder="비밀번호 찾기에 사용해요" required></div>
+      <label class="remember"><input type="checkbox" name="terms" required checked> 이용약관 및 개인정보 처리방침에 동의</label><button type="submit" class="submit">회원가입</button>
+    </form><p class="switch">이미 계정이 있나요? <a href="{{ url_for('login') }}">로그인</a></p>
+    {% with messages = get_flashed_messages(with_categories=true) %}{% for kind, msg in messages %}<p class="flash {{ kind }}" role="alert">{{ msg }}</p>{% endfor %}{% endwith %}
+  </main>
+</div><script>document.querySelectorAll('.eye').forEach(btn=>btn.addEventListener('click',()=>{const input=btn.parentElement.querySelector('input');input.type=input.type==='password'?'text':'password'}));const pw=document.getElementById('password'),pw2=document.getElementById('password2');const check=()=>pw2.setCustomValidity(pw2.value&&pw2.value!==pw.value?'비밀번호가 서로 달라요':'');pw.addEventListener('input',check);pw2.addEventListener('input',check);</script></body></html>

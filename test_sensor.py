@@ -86,7 +86,7 @@ assert len(c.get("/api/history?range=bogus").get_json()["times"]) == 96  # 기�
 
 # 페이지: 현재 상태와 습도 기록이 각각 따로, 메뉴에 현재 위치 표시
 page = c.get("/dashboard").get_data(as_text=True)
-assert 'id="nodes"' in page and "hum-chart" not in page
+assert 'id="wardrobe-chart"' in page and 'id="ranking-view"' in page
 hist = c.get("/history").get_data(as_text=True)
 assert "hum-chart" in hist and 'href="/history" aria-current="page"' in " ".join(hist.split())
 c2 = appmod.app.test_client()

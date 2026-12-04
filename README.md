@@ -2,6 +2,16 @@
 
 곰팡이 방지 시스템 웹 서버입니다. Flask와 MySQL(라즈베리파이에서는 MariaDB)을 씁니다.
 
+## 맥에서 UI만 바로 확인하기
+
+DB와 센서 서버가 없어도 랜딩, 로그인, 회원가입, 메인 화면과 게임 UI를 확인할 수 있습니다.
+
+```bash
+./start-local.sh
+```
+
+브라우저에서 `http://127.0.0.1:8088`을 여세요. HTML 파일을 Finder에서 직접 열면 Jinja 문법과 CSS가 처리되지 않으므로 반드시 위 주소로 접속해야 합니다. 로컬 모드의 날씨·센서·미션·상점 값은 화면 확인용 시연 데이터이며, 실제 서버 실행 방식은 아래 설명을 따릅니다.
+
 ## 라즈베리파이에서 실행하기
 
 ### 1. 코드와 패키지
@@ -44,9 +54,10 @@ DB 비밀번호는 실행할 때 물어봅니다. 매번 입력하기 번거로�
 ```
 DB_PASSWORD=실제비밀번호
 SECRET_KEY=아무_긴_문자열
+KMA_SERVICE_KEY=공공데이터포털_일반_인증키
 ```
 
-`.env`에는 `DB_USER`, `DB_NAME`, `PORT`, `DB_CONTAINER`, `VENV`, `NODE_NAME`도 넣을 수 있습니다. 기본값은 각각 `root`, `gompang`, `5001`, `my-db-server`, `../.venv`, `closet1`입니다.
+기상청 인증키는 Flask 서버에서만 사용하며 브라우저에는 보내지 않습니다. 기본 예보 위치는 부산시청 부근 격자 `(98, 76)`이고 `KMA_PLACE`, `KMA_NX`, `KMA_NY`로 바꿀 수 있습니다. 나머지 설정은 `.env.example`을 참고하세요.
 
 ### 3-1. 직접 실행하기
 
@@ -70,6 +81,10 @@ python3 app.py
 | `PORT` | `5000` | 웹 포트 |
 | `TCP_PORT` | `9000` | 노드가 접속할 TCP 포트 |
 | `SECRET_KEY` | 실행마다 랜덤 | 로그인 세션 암호화 키. 고정하지 않으면 서버를 재시작할 때 로그인이 풀립니다. |
+| `KMA_SERVICE_KEY` | (없음) | 공공데이터포털 기상청 단기예보 일반 인증키 |
+| `KMA_PLACE` | `부산` | 화면에 표시할 지역명 |
+| `KMA_NX` | `98` | 기상청 격자 X(기본: 부산시청 부근) |
+| `KMA_NY` | `76` | 기상청 격자 Y(기본: 부산시청 부근) |
 
 ## 노드 ↔ 서버 프로토콜
 
@@ -169,12 +184,12 @@ sudo i2cdetect -y 1     # 58이 보여야 한다 (주소 0x58)
 | `DESICCANT_CAPACITY_G` | 200 | 제습제가 가득 찼을 때 늘어나는 무게(g). 포화도 = (무게 − 기준) / 이 값 |
 | `DEMO` | 없음 | `1`이면 `/dashboard?sky=rain&day=0`처럼 날씨를 강제로 바꿔 시연할 수 있다 |
 
-**배포**: 새 테이블(`players`, `missions`, `desiccants`, `furniture`)은 모두 `CREATE TABLE IF NOT EXISTS`라서 `mysql -u root -p < schema.sql`을 다시 실행하면 된다. 서버가 바깥 날씨(Open-Meteo)를 10분 캐시로 직접 가져온다.
+**배포**: 새 테이블(`players`, `missions`, `desiccants`, `furniture`, `furniture_placements`)은 모두 `CREATE TABLE IF NOT EXISTS`라서 `mysql -u root -p < schema.sql`을 다시 실행하면 된다. 서버가 기상청 단기예보를 10분 캐시로 직접 가져온다.
 
 ## 테스트
 
-MySQL 없이 돌아갑니다. `test_auth.py`는 회원가입부터 로그인, 로그아웃까지, `test_sensor.py`는 TCP 수신부터 저장, API까지 확인합니다.
+MySQL 없이 돌아갑니다. `test_auth.py`는 회원가입부터 로그인, 로그아웃까지, `test_sensor.py`는 TCP 수신부터 저장, API까지, `test_game.py`는 게임 규칙을, `test_weather.py`는 기상청 응답 변환을 확인합니다.
 
 ```bash
-python3 test_auth.py && python3 test_sensor.py && python3 test_game.py
+python3 test_auth.py && python3 test_sensor.py && python3 test_game.py && python3 test_weather.py
 ```

@@ -1,0 +1,15 @@
+<section class="gp-titles-screen" id="titles-view" aria-labelledby="titles-heading" hidden>
+  <div class="gp-titles-top">
+    <a href="#">⌂ 우리 집</a>
+    <h1 id="titles-heading" tabindex="-1">👑 칭호</h1>
+    <a href="#missions">☑ 미션</a>
+  </div>
+  <img class="gp-titles-mascot" src="{{ url_for('static', filename='img/mascot-3d.webp') }}?v=20261203q" alt="">
+  <div class="gp-titles-board">
+    <div>
+      <div class="gp-titles-count"><h2>⭐ 칭호 모음</h2><strong id="titles-count">불러오는 중…</strong></div>
+      <div class="gp-title-tiles" id="titles-grid" aria-label="칭호 목록"></div>
+    </div>
+    <aside class="gp-title-detail" id="title-detail" aria-live="polite"></aside>
+  </div>
+</section>

@@ -9,6 +9,8 @@ from werkzeug.security import check_password_hash, generate_password_hash
 
 import db
 import game
+from furniture_layout import parse_placements
+import weather
 
 app = Flask(__name__)
 # SECRET_KEY가 없으면 매 실행마다 새로 만들어져 재시작 시 로그인이 풀린다
@@ -126,13 +128,16 @@ RANGES = {"1h": (3600, 60), "24h": (86400, 900), "7d": (604800, 7200)}
 @app.route("/api/history")
 @login_required
 def api_history():
-    seconds, step = RANGES.get(request.args.get("range"), RANGES["24h"])
     try:
-        now, rows = db.humidity_history(seconds, step)
+        return jsonify(_humidity_history())
     except Exception:
         return jsonify(error="DB에 연결할 수 없어요."), 503
 
-    # 빈 구간도 x축에 남겨야 시간 간격이 왜곡되지 않는다 (값은 null)
+
+def _humidity_history(node=None):
+    seconds, step = RANGES.get(request.args.get("range"), RANGES["24h"])
+    now, rows = db.humidity_history(seconds, step, node) if node is not None else db.humidity_history(seconds, step)
+    # 빈 구간도 남겨 실제로 측정되지 않은 시간에는 선을 끊는다.
     last = now // step
     buckets = list(range(last - seconds // step + 1, last + 1))
     index = {b: i for i, b in enumerate(buckets)}
@@ -141,10 +146,36 @@ def api_history():
         i = index.get(int(r["b"]))
         if i is not None:
             series.setdefault(r["node"], [None] * len(buckets))[i] = round(float(r["hum"]), 1)
-    return jsonify(
-        times=[b * step for b in buckets],
-        series=[{"node": n, "hum": series[n]} for n in sorted(series)],
-    )
+    return {"times": [b * step for b in buckets], "series": [{"node": n, "hum": series[n]} for n in sorted(series)]}
+
+
+@app.route("/api/wardrobe")
+@login_required
+def api_wardrobe():
+    node = os.environ.get("WARDROBE_NODE") or os.environ.get("NODE_NAME") or "closet1"
+    try:
+        history = _humidity_history(node)
+        latest = next((r for r in db.latest_measurements() if r["node"] == node), None)
+        reading = {"temp": latest["temperature"], "hum": latest["humidity"], "ts": int(latest["ts"])} if latest else None
+        return jsonify(**history, reading=reading, source="device")
+    except Exception:
+        app.logger.exception("wardrobe 오류")
+        return jsonify(error="옷장 센서 기록을 불러오지 못했어요."), 503
+
+
+@app.route("/api/ranking")
+@login_required
+def api_ranking():
+    user_id = session["user_id"]
+    try:
+        db.ensure_player(user_id)
+        rows = db.leaderboard(user_id)
+        entries = [{"name": f'집사 #{r["user_id"]}', "xp": r["xp"], "rank": r["place"], "me": r["user_id"] == user_id}
+                   for r in rows]
+        return jsonify(entries=entries)
+    except Exception:
+        app.logger.exception("ranking 오류")
+        return jsonify(error="랭킹을 불러오지 못했어요. DB 연결을 확인해 주세요."), 503
 
 
 def _db_message(e):
@@ -171,6 +202,20 @@ def api_game():
         return jsonify(error=_db_message(e)), 503
 
 
+@app.route("/api/weather")
+@login_required
+def api_weather():
+    """게임 데이터와 분리해 기상청 지연이 첫 화면을 막지 않게 한다."""
+    try:
+        data = weather.refresh_current(*_demo())
+        if data is None:
+            return jsonify(error="기상청 정보를 불러오지 못했어요."), 503
+        return jsonify(data)
+    except Exception:
+        app.logger.exception("weather 오류")
+        return jsonify(error="기상청 정보를 불러오지 못했어요."), 503
+
+
 @app.route("/api/missions/<mid>", methods=["POST"])
 @login_required
 def api_mission(mid):
@@ -184,15 +229,38 @@ def api_mission(mid):
         return jsonify(ok=False, message="DB에 연결할 수 없어요."), 503
 
 
+@app.route("/api/furniture/placements", methods=["POST"])
+@login_required
+def api_furniture_placements():
+    try:
+        placements = parse_placements(request.get_json(silent=True))
+    except ValueError as e:
+        return jsonify(ok=False, message=str(e)), 400
+    try:
+        if not db.save_furniture_placements(session["user_id"], placements):
+            return jsonify(ok=False, message="구매한 가구만 배치할 수 있어요."), 403
+        return jsonify(ok=True)
+    except Exception:
+        app.logger.exception("furniture placements 오류")
+        return jsonify(ok=False, message="가구 배치를 저장하지 못했어요."), 503
+
+
 @app.route("/api/shop/<item>", methods=["POST"])
 @login_required
 def api_shop(item):
     if item not in game.SHOP:
         return jsonify(ok=False, message="없는 물건이에요."), 400
+    position = None
+    if request.is_json:
+        try:
+            position = parse_placements({item: request.get_json(silent=True)})[item]
+        except ValueError as e:
+            return jsonify(ok=False, message=str(e)), 400
     try:
-        ok, message = game.buy(session["user_id"], item)
-        return jsonify(ok=ok, message=message, player=game.player_info(session["user_id"]),
-                       owned=db.furniture_list(session["user_id"])), (200 if ok else 400)
+        user_id = session["user_id"]
+        ok, message = game.buy(user_id, item, position)
+        return jsonify(ok=ok, message=message, player=game.player_info(user_id),
+                       owned=db.furniture_list(user_id), position=position if ok else None), (200 if ok else 400)
     except Exception:
         app.logger.exception("game 오류")
         return jsonify(ok=False, message="DB에 연결할 수 없어요."), 503

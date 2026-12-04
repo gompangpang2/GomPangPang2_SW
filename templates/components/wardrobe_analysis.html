@@ -1,0 +1,49 @@
+<dialog class="gp-dialog gp-analysis" id="sensor-dialog" aria-labelledby="sensor-title">
+  <header class="gp-dialog-head">
+    <h2 id="sensor-title">🚪 옷장 환경 분석</h2>
+    <button type="button" data-close aria-label="닫기">×</button>
+  </header>
+  <div class="gp-analysis-grid">
+    <section class="gp-analysis-card gp-analysis-reading" aria-labelledby="reading-title">
+      <div>
+        <h3 id="reading-title">옷장 센서</h3>
+        <p id="wardrobe-reading-status" role="status">센서 확인 중…</p>
+        <dl>
+          <div><dt>온도</dt><dd id="wardrobe-current-temp">–</dd></div>
+          <div><dt>습도</dt><dd id="wardrobe-current-hum">–</dd></div>
+        </dl>
+      </div>
+      <img src="{{ url_for('static', filename='img/wardrobe-3d.webp') }}?v=20261203q" width="512" height="768" alt="" loading="lazy">
+    </section>
+    <section class="gp-analysis-card gp-analysis-trend" aria-labelledby="wardrobe-trend-title">
+      <div class="gp-analysis-head">
+        <h3 id="wardrobe-trend-title">💧 옷장 습도 변화</h3>
+        <div class="gp-analysis-ranges" role="group" aria-label="습도 기록 기간">
+          <button type="button" data-wardrobe-range="1h" aria-pressed="false">1시간</button>
+          <button type="button" data-wardrobe-range="24h" aria-pressed="true">일간</button>
+          <button type="button" data-wardrobe-range="7d" aria-pressed="false">주간</button>
+        </div>
+      </div>
+      <p id="wardrobe-chart-status" class="gp-analysis-chart-status" role="status"></p>
+      <svg id="wardrobe-chart" viewBox="0 0 620 228" role="img" aria-label="옷장 센서 구간 평균 습도 그래프" hidden></svg>
+      <ul class="gp-analysis-key" aria-label="습도 기준">
+        <li><i></i>70% 미만</li><li><i></i>주의 70–79%</li><li><i></i>위험 80% 이상</li>
+      </ul>
+      <details class="gp-analysis-table" id="wardrobe-table" hidden>
+        <summary>측정값 표로 보기</summary>
+        <table><thead><tr><th scope="col">시간</th><th scope="col">평균 습도</th></tr></thead><tbody id="wardrobe-table-rows"></tbody></table>
+      </details>
+    </section>
+    <section class="gp-analysis-card">
+      <h3>📋 기간 요약</h3>
+      <dl class="gp-analysis-summary">
+        <div><dt>최고</dt><dd id="wardrobe-high">–</dd></div>
+        <div><dt>최저</dt><dd id="wardrobe-low">–</dd></div>
+      </dl>
+    </section>
+    <section class="gp-analysis-card">
+      <h3>💡 눅눅이의 관리 제안</h3>
+      <p id="wardrobe-tip">센서값이 들어오면 관리 방법을 알려줄게요.</p>
+    </section>
+  </div>
+</dialog>

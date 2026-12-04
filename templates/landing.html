@@ -3,43 +3,32 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>곰팡팡이 · 곰팡이 방지 시스템</title>
-  <style>
-    * { box-sizing: border-box; }
-    body {
-      margin: 0; min-height: 100dvh; display: grid; place-items: center; overflow: hidden;
-      background: #3a2b52;
-      font-family: "Pretendard Variable", Pretendard, -apple-system, "Apple SD Gothic Neo", sans-serif;
-    }
-    /* 화면 비율이 달라도 그림 전체가 보이게(contain), 빈 곳은 같은 그림을 흐리게 깔아 채운다 */
-    .backdrop {
-      position: fixed; inset: -40px;
-      background: url("{{ url_for('static', filename='img/home.webp') }}") center / cover;
-      filter: blur(28px) brightness(.75);
-    }
-    .scene { position: relative; width: min(100vw, 100dvh * 16 / 9); aspect-ratio: 16 / 9; }
-    .scene img { display: block; width: 100%; height: 100%; border-radius: 0; }
-    /* 그림에 그려진 버튼 자리에 실제 링크를 겹친다 (좌표는 800×450 그림 기준 %) */
-    .hit {
-      position: absolute; top: 65.6%; height: 10.4%;
-      border-radius: 999px;
-      transition: background .15s, box-shadow .15s;
-    }
-    .hit.login { left: 22.4%; width: 15.8%; }
-    .hit.signup { left: 39.4%; width: 16.6%; }
-    .hit:hover { background: rgba(255, 255, 255, .16); }
-    .hit:active { background: rgba(0, 0, 0, .08); }
-    .hit:focus-visible { outline: 3px solid #fff; outline-offset: 3px; box-shadow: 0 0 0 7px #6a3fd8; }
-    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  </style>
+  <title>곰팡팡이 · 우리 집 환경 관리 게임</title>
+  <meta name="description" content="날씨와 옷장 센서로 우리 집을 즐겁고 쾌적하게 관리하는 생활 습관 게임">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
+  <link rel="preload" as="image" href="{{ url_for('static', filename='img/landing-room-3d.webp') }}?v=20261203i" fetchpriority="high">
+  <link rel="preload" as="image" href="{{ url_for('static', filename='img/mascot.webp') }}?v=20261203i">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}?v=20261203k">
 </head>
-<body>
-  <div class="backdrop" aria-hidden="true"></div>
-  <main class="scene">
-    <h1 class="sr-only">곰팡팡이 — 날씨와 센서로 우리 집을 즐겁고 쾌적하게 관리해요</h1>
-    <img src="{{ url_for('static', filename='img/home.webp') }}" alt="" width="800" height="450">
-    <a class="hit login" href="{{ url_for('login') }}"><span class="sr-only">로그인하기</span></a>
-    <a class="hit signup" href="{{ url_for('signup') }}"><span class="sr-only">회원가입하기</span></a>
+<body class="landing-page">
+  <main class="landing-scene">
+    <header class="landing-header">
+      <a class="landing-logo" href="{{ url_for('index') }}">곰팡팡이</a>
+    </header>
+    <section class="landing-copy" aria-labelledby="landing-title">
+      <h1 id="landing-title">곰팡팡이</h1>
+      <p>날씨와 센서로 우리 집을 즐겁고 쾌적하게 관리해요</p>
+      <div class="landing-actions">
+        <a class="landing-btn primary" href="{{ url_for('login') }}">로그인하기</a>
+        <a class="landing-btn secondary" href="{{ url_for('signup') }}">회원가입하기</a>
+      </div>
+    </section>
+    <aside class="landing-character" aria-label="곰팡팡이 캐릭터 눅눅이">
+      <img src="{{ url_for('static', filename='img/mascot.webp') }}?v=20261203j" alt="웃고 있는 귀여운 곰팡이 캐릭터 눅눅이" width="640" height="472" decoding="async">
+      <i aria-hidden="true"></i><i aria-hidden="true"></i><i aria-hidden="true"></i>
+    </aside>
   </main>
 </body>
 </html>

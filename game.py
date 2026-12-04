@@ -31,7 +31,18 @@ MISSIONS = {
     "desiccant": {"title": "제습제 교체하기", "desc": "제습제가 거의 다 찼어요. 새 것으로 바꿔 주세요.",
                   "action": "보상 받기", "xp": 50, "coins": 50},
 }
-SHOP = {"plant": ("화분", 40), "bed": ("침대", 80), "dehumidifier": ("제습기", 120)}
+SHOP = {
+    "plant": ("초록 화분", 40),
+    "rug": ("보라 러그", 60),
+    "lamp": ("구름 조명", 70),
+    "bed": ("포근한 침대", 80),
+    "shelf": ("우드 선반", 90),
+    "dehumidifier": ("미니 제습기", 120),
+    "bookcase": ("오크 책장", 0),
+    "nightstand": ("서랍 협탁", 65),
+    "sofa": ("라벤더 소파", 150),
+    "art": ("산 풍경 액자", 35),
+}
 
 
 # ── 순수 규칙 ──
@@ -106,11 +117,11 @@ def mission_states(now, weather_, inside, desics, rows):
     done_at = (row or {}).get("done_at") or 0
     if any(d["replaced_at"] and d["replaced_at"] > done_at for d in desics) and now - done_at >= DESIC_CLAIM_GAP:
         add("desiccant", "claimable")
+    elif _recent(row, now, DESIC_CLAIM_GAP):
+        add("desiccant", "cooldown")
     elif any(d["saturation"] >= SATURATED for d in desics):
         add("desiccant", "available")  # 교체는 센서가 알아챈다: 버튼 없음
         out[-1]["action"] = None
-    elif _recent(row, now, 86400):
-        add("desiccant", "cooldown")
     return out
 
 
@@ -118,12 +129,18 @@ def mood_line(now, missions, desics, rows):
     st = {m["id"]: m["state"] for m in missions}
     if st.get("rain_window") == "available":
         return "angry", "오늘 비 온대! 창문 열려 있으면 당장 확인해!"
-    if any(d["saturation"] >= SATURATED for d in desics):
+    if st.get("desiccant") == "claimable":
+        return "happy", "제습제를 바꿨네! 미션에서 보상을 받아 줘."
+    if st.get("desiccant") == "available":
         return "worried", "제습제가 거의 다 찼어. 새 걸로 바꿔 줘!"
+    if st.get("ventilate") == "running":
+        return "calm", "환기 중이야. 센서에서 습도와 공기질 변화를 확인하고 있어."
     if st.get("ventilate") == "available":
-        return "worried", "밖 공기 이렇게 좋은데 아직도 창문을 안 열었어?"
+        return "calm", "바깥 습도가 낮아. 환기 미션을 시작해 볼까?"
     if any(_recent(r, now, 600) for r in rows.values()):
-        return "happy", "벌써 했어? 오늘은 좀 쓸 만하네."
+        return "happy", "미션을 완료했어! 같이 관리해 줘서 고마워."
+    if st.get("brief") == "available":
+        return "calm", "오늘 옷장 상태를 같이 확인해 볼까?"
     return "calm", "지금은 괜찮아. 이대로만 유지하자."
 
 
@@ -166,12 +183,17 @@ def snapshot(user_id, sky=None, day=None, now=None):
     w, inside, desics, rows = _context(user_id, now, sky, day)
     missions = mission_states(now, w, inside, desics, rows)
     mood, line = mood_line(now, missions, desics, rows)
+    player = _player(user_id)
     owned = db.furniture_list(user_id)
+    if "bookcase" not in owned:
+        db.purchase_furniture(user_id, "bookcase", 0, None)
+        owned = db.furniture_list(user_id)
     return {
-        "player": _player(user_id), "weather": w,
+        "player": player, "weather": w, "sensor_source": "device",
         "inside": inside, "desiccants": desics, "missions": missions, "mood": mood, "line": line,
         "window_closed": any(m["id"] == "rain_window" and m["state"] == "cooldown" for m in missions),
-        "furniture": {"owned": owned, "shop": [{"id": k, "name": n, "price": p, "owned": k in owned}
+        "furniture": {"owned": owned, "placements": db.furniture_placements(user_id) if owned else {},
+                      "shop": [{"id": k, "name": n, "price": p, "owned": k in owned}
                                                for k, (n, p) in SHOP.items()]},
     }
 
@@ -193,16 +215,16 @@ def do_mission(user_id, mid, now=None, sky=None, day=None):
     return True, "완료! 보상을 받았어요.", m["reward"]
 
 
-def buy(user_id, item):
+def buy(user_id, item, position=None):
     """(ok, 메시지)"""
     if item not in SHOP:
         return False, "없는 물건이에요."
     name, price = SHOP[item]
     db.ensure_player(user_id)
-    if not db.add_furniture(user_id, item):
+    result = db.purchase_furniture(user_id, item, price, position)
+    if result == "owned":
         return False, f"{name}은(는) 이미 있어요."
-    if not db.spend_coins(user_id, price):
-        db.remove_furniture(user_id, item)
+    if result == "insufficient":
         return False, "코인이 모자라요."
     return True, f"{name}을(를) 샀어요!"
 

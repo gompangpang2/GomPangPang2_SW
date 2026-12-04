@@ -53,3 +53,11 @@ CREATE TABLE IF NOT EXISTS furniture (
   item    VARCHAR(20) NOT NULL,
   PRIMARY KEY (user_id, item)
 );
+
+CREATE TABLE IF NOT EXISTS furniture_placements (
+  user_id INT          NOT NULL,
+  item    VARCHAR(20)  NOT NULL,
+  x       DECIMAL(5,2) NOT NULL,
+  floor   DECIMAL(5,2) NOT NULL,
+  PRIMARY KEY (user_id, item)
+);

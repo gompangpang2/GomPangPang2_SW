@@ -58,20 +58,22 @@ def latest_measurements():
         return cur.fetchall()
 
 
-def humidity_history(seconds, step):
+def humidity_history(seconds, step, node=None):
     """최근 seconds초 동안의 습도를 step초 구간별 평균으로.
     반환: (지금 epoch, [{node, b(구간 번호 = epoch // step), hum}])"""
+    condition = " AND node = %s" if node is not None else ""
+    params = (step, seconds, node) if node is not None else (step, seconds)
     with connect() as conn, conn.cursor() as cur:
         cur.execute("SELECT UNIX_TIMESTAMP(NOW()) AS now")
         now = int(cur.fetchone()["now"])
         cur.execute(
-            """
+            f"""
             SELECT node, FLOOR(UNIX_TIMESTAMP(measured_at) / %s) AS b, AVG(humidity) AS hum
             FROM measurements
-            WHERE measured_at >= NOW() - INTERVAL %s SECOND
+            WHERE measured_at >= NOW() - INTERVAL %s SECOND{condition}
             GROUP BY node, b
             """,
-            (step, seconds),
+            params,
         )
         return now, cur.fetchall()
 
@@ -79,21 +81,32 @@ def humidity_history(seconds, step):
 # ── 가상 집 게임 ──  시각은 모두 epoch 초(UNIX_TIMESTAMP)로 주고받는다
 def ensure_player(user_id):
     with connect() as conn, conn.cursor() as cur:
-        cur.execute("INSERT IGNORE INTO players (user_id) VALUES (%s)", (user_id,))
+        cur.execute("INSERT IGNORE INTO players (user_id, xp, coins) VALUES (%s, 0, 0)", (user_id,))
         cur.execute("SELECT xp, coins FROM players WHERE user_id = %s", (user_id,))
         return cur.fetchone()
+
+
+def leaderboard(user_id):
+    """공동 순위를 포함한 상위 30명과 현재 플레이어."""
+    with connect() as conn, conn.cursor() as cur:
+        cur.execute(
+            """WITH ranked AS (
+                 SELECT p.user_id, p.xp,
+                        RANK() OVER (ORDER BY p.xp DESC) AS place,
+                        ROW_NUMBER() OVER (ORDER BY p.xp DESC, p.user_id) AS row_no
+                 FROM players p JOIN users u ON u.id = p.user_id
+               )
+               SELECT user_id, xp, place FROM ranked
+               WHERE row_no <= 30 OR user_id = %s
+               ORDER BY row_no""",
+            (user_id,),
+        )
+        return cur.fetchall()
 
 
 def add_reward(user_id, xp, coins):
     with connect() as conn, conn.cursor() as cur:
         cur.execute("UPDATE players SET xp = xp + %s, coins = coins + %s WHERE user_id = %s", (xp, coins, user_id))
-
-
-def spend_coins(user_id, price):
-    """코인이 충분할 때만 차감. 차감했으면 True (조건부 UPDATE라 동시에 사도 마이너스가 안 됨)."""
-    with connect() as conn, conn.cursor() as cur:
-        cur.execute("UPDATE players SET coins = coins - %s WHERE user_id = %s AND coins >= %s", (price, user_id, price))
-        return cur.rowcount == 1
 
 
 def get_missions(user_id):
@@ -178,16 +191,56 @@ def furniture_list(user_id):
         return [r["item"] for r in cur.fetchall()]
 
 
-def add_furniture(user_id, item):
-    """처음 얻었으면 True, 이미 있으면 False."""
+def furniture_placements(user_id):
     with connect() as conn, conn.cursor() as cur:
-        cur.execute("INSERT IGNORE INTO furniture (user_id, item) VALUES (%s, %s)", (user_id, item))
-        return cur.rowcount == 1
+        cur.execute(
+            """SELECT p.item, p.x, p.floor FROM furniture_placements p
+               JOIN furniture f ON f.user_id = p.user_id AND f.item = p.item
+               WHERE p.user_id = %s""",
+            (user_id,),
+        )
+        return {r["item"]: {"x": float(r["x"]), "floor": float(r["floor"])} for r in cur.fetchall()}
 
 
-def remove_furniture(user_id, item):
+def save_furniture_placements(user_id, placements):
     with connect() as conn, conn.cursor() as cur:
-        cur.execute("DELETE FROM furniture WHERE user_id = %s AND item = %s", (user_id, item))
+        conn.begin()
+        cur.execute("SELECT item FROM furniture WHERE user_id = %s FOR UPDATE", (user_id,))
+        if not placements.keys() <= {row["item"] for row in cur.fetchall()}:
+            conn.rollback()
+            return False
+        cur.executemany(
+            """INSERT INTO furniture_placements (user_id, item, x, floor) VALUES (%s, %s, %s, %s)
+               ON DUPLICATE KEY UPDATE x = VALUES(x), floor = VALUES(floor)""",
+            [(user_id, item, pos["x"], pos["floor"]) for item, pos in placements.items()],
+        )
+        conn.commit()
+        return True
+
+
+def purchase_furniture(user_id, item, price, position):
+    """Charge and install together, including the selected floor position."""
+    with connect() as conn, conn.cursor() as cur:
+        conn.begin()
+        cur.execute("SELECT coins FROM players WHERE user_id = %s FOR UPDATE", (user_id,))
+        coins = cur.fetchone()["coins"]
+        cur.execute("SELECT item FROM furniture WHERE user_id = %s AND item = %s", (user_id, item))
+        if cur.fetchone():
+            conn.rollback()
+            return "owned"
+        if coins < price:
+            conn.rollback()
+            return "insufficient"
+        cur.execute("INSERT INTO furniture (user_id, item) VALUES (%s, %s)", (user_id, item))
+        cur.execute("UPDATE players SET coins = coins - %s WHERE user_id = %s", (price, user_id))
+        if position is not None:
+            cur.execute(
+                """INSERT INTO furniture_placements (user_id, item, x, floor) VALUES (%s, %s, %s, %s)
+                   ON DUPLICATE KEY UPDATE x = VALUES(x), floor = VALUES(floor)""",
+                (user_id, item, position["x"], position["floor"]),
+            )
+        conn.commit()
+        return "purchased"
 
 
 def inside_max_humidity():

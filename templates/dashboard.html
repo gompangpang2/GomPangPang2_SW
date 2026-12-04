@@ -1,307 +1,430 @@
 {% extends "base_app.html" %}
 {% set active = 'dashboard' %}
-{% block title %}현재 상태{% endblock %}
-{% block page_class %}status-page{% endblock %}
+{% block title %}눅눅이의 집{% endblock %}
+{% block page_class %}game-page{% endblock %}
 
 {% block content %}
-<section class="player" aria-label="내 정보">
-  <div class="lv"><span id="p-lv">Lv.1</span></div>
-  <div class="p-main">
-    <p class="p-title" id="p-title">눅눅이 집사</p>
-    <div class="xp" role="progressbar" aria-label="경험치" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="xp"><i id="xp-fill"></i></div>
+<link rel="preload" as="image" href="{{ url_for('static', filename='img/furniture-catalog.webp') }}" fetchpriority="low">
+<section class="gp-game" id="gp-game" data-mood="calm" data-sensor-source="{{ 'device' }}" aria-label="눅눅이의 가상 집">
+  <div class="gp-room gp-room-scene" id="gp-room">
+    <div class="gp-weather-fx" aria-hidden="true"></div>
+    {% include "components/room_window.html" %}
+    <div class="gp-ui-stage">
+    {% include "components/game_header.html" %}
+    <div class="gp-home-view" id="home-view" tabindex="-1">
+    <div class="gp-environment">
+      {% include "components/weather_card.html" %}
+      {% include "components/sensor_card.html" %}
+    </div>
+
+    <button class="gp-window-hotspot" id="window-control" type="button" aria-pressed="false"><span aria-hidden="true">🪟</span><span id="window-label">창문 열기</span></button>
+    <span class="gp-walk-marker" id="walk-marker" aria-hidden="true" hidden></span>
+    <button class="gp-furniture-slot" type="button" data-open="shop-dialog" aria-label="가구 추가"><span aria-hidden="true">＋</span></button>
+    <div class="gp-room-furniture" id="room-furniture" aria-label="설치된 가구"></div>
+    <button class="gp-wardrobe-hotspot" id="wardrobe-control" type="button" aria-label="옷장 환경 확인">
+      <img src="{{ url_for('static', filename='img/wardrobe-3d.webp') }}?v=20261203q" alt="센서가 설치된 보라색 옷장" width="512" height="768" fetchpriority="high">
+      <span class="gp-wardrobe-readout"><small>옷장 습도</small><strong id="wardrobe-hum">–</strong></span>
+    </button>
+    <div class="gp-sensor-callout" aria-hidden="true">실내 센서 영역<br><strong>(옷장만!)</strong></div>
+
+    {% include "components/mascot.html" %}
+
+    <aside class="gp-growth gp-glass" aria-label="집 성장 목표">
+      <strong><span aria-hidden="true">⌂</span> 집 성장 목표</strong>
+      <div><span>Lv.1<br><b>빈 방</b></span><i>›</i><span>Lv.3<br><b>가구 배치</b></span><i>›</i><span>Lv.5<br><b>완성된 집</b></span></div>
+    </aside>
+
+    <aside class="gp-tip gp-glass"><strong>💡 오늘의 관리 팁</strong><p id="tip-text">오늘 환경에 맞는 관리 방법을 알려 줄게요.</p></aside>
+
+    <div class="gp-room-footer">
+      <button class="gp-arrange-start gp-glass" id="arrange-start" type="button" hidden>가구 배치</button>
+      <section class="gp-arrange-bar gp-glass" id="arrange-bar" aria-label="가구 배치" hidden>
+        <p id="arrange-help">가구는 바닥, 액자는 벽에 놓아요. 화분과 조명은 협탁이나 선반 위에도 놓을 수 있어요.</p>
+        <div><button type="button" id="arrange-cancel">취소</button><button type="button" id="arrange-save">배치 저장</button></div>
+      </section>
+      <div class="gp-shop-prompt gp-glass"><span aria-hidden="true">🛋️</span><p>상점에서 가구를 구매해<br><strong>나만의 방을 꾸며보세요!</strong></p><button type="button" data-open="shop-dialog">상점 열기</button></div>
+      {% include "components/game_dock.html" %}
+    </div>
+    <div class="gp-feedback"><p class="gp-toast" id="toast" role="status" aria-live="polite" hidden></p></div>
+    <p class="gp-window-notice" id="window-notice" role="status" hidden>
+      <span aria-hidden="true">🪟</span><strong id="window-notice-text"></strong>
+    </p>
+    <div class="gp-victory" id="victory" role="status" hidden></div>
+    <p class="gp-live" id="live" aria-live="polite"><i aria-hidden="true"></i><span id="live-text">센서 연결 확인 중</span></p>
+    </div>
+    {% include "components/mission_screen.html" %}
+    {% include "components/titles_screen.html" %}
+    {% include "components/ranking_screen.html" %}
+    </div>
   </div>
-  <p class="p-xp" id="p-xp">XP 0</p>
-  <p class="coins"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M9.5 9.5h4a1.8 1.8 0 0 1 0 3.5h-3a1.8 1.8 0 0 0 0 3.5h4.2"/></svg><span id="p-coins">0</span><small>코인</small></p>
 </section>
 
-<section class="hero-status" id="status" data-level="none" data-mood="calm" aria-labelledby="status-title">
-  <div class="hero-copy">
-    <p class="hello">{{ username }}님, 반가워요!</p>
-    <p class="badge" id="status-badge" hidden></p>
-    <h1 id="status-title">센서 확인 중…</h1>
-    <p class="status-desc" id="status-desc">잠시만 기다려 주세요.</p>
-  </div>
-
-  <figure class="window" id="window" data-sky="clear" data-day="1" data-closed="0">
-    <div class="frame" aria-hidden="true">
-      <span class="rail"></span>
-      <div class="pane">
-        <span class="stars"></span><span class="sun"></span><span class="moon"></span>
-        <span class="cloud c1"></span><span class="cloud c2"></span>
-        <span class="precip"></span><span class="fog"></span><span class="flash"></span>
+<dialog class="gp-dialog gp-shop-dialog" id="shop-dialog" aria-labelledby="shop-title">
+  <div class="gp-dialog-head"><div><small>코인으로 꾸미기</small><h2 id="shop-title">가구 상점</h2></div><button type="button" data-close aria-label="닫기">×</button></div>
+  <p class="gp-dialog-lead">미션으로 모은 코인으로 가구를 사고, 원하는 자리에 놓아 보세요.</p>
+  <div class="gp-shop-layout">
+    <aside class="gp-shop-projection">
+      <figure class="gp-shop-preview gp-room-scene" id="shop-preview">
+        <figcaption>⌂ 내 방 미리보기</figcaption>
+        <img class="gp-preview-wardrobe" src="{{ url_for('static', filename='img/wardrobe-3d.webp') }}?v=20261203q" alt="">
+        <div class="gp-room-furniture" id="preview-furniture" aria-label="내 방 배치 미리보기"></div>
+      </figure>
+      <p id="preview-help">가구를 고르면 구입 전에 방에 놓아 볼 수 있어요.</p>
+      <div class="gp-preview-edit">
+        <button type="button" id="preview-arrange" hidden>설치한 가구 옮기기</button>
+        <div id="preview-arrange-actions" hidden>
+          <button type="button" id="preview-arrange-cancel">취소</button>
+          <button type="button" id="preview-arrange-save">배치 저장</button>
+        </div>
       </div>
-      <span class="latch"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span>
-      <span class="curtain l"></span><span class="curtain r"></span>
-    </div>
-    <figcaption id="weather-cap">바깥 날씨 불러오는 중…</figcaption>
-  </figure>
-
-  <div class="floor" aria-hidden="true"></div>
-
-  <div class="furn" aria-label="우리 집 가구">
-    <div class="wardrobe" role="img" aria-label="옷장"><i></i><i></i></div>
-    <div class="jar-wrap" id="jar-wrap" data-hot="0">
-      <div class="jar" role="img" aria-label="제습제"><b id="jar-fill"></b></div>
-      <span class="jar-tag" id="jar-tag">제습제 –</span>
-    </div>
-    <svg class="f-item" id="f-dehumidifier" viewBox="0 0 60 80" hidden role="img" aria-label="제습기"><rect x="6" y="4" width="48" height="72" rx="8"/><path d="M14 18h32M14 26h32M14 34h32"/><circle cx="30" cy="56" r="8"/><path d="M30 52v8M26 56h8"/></svg>
-    <svg class="f-item" id="f-bed" viewBox="0 0 120 56" hidden role="img" aria-label="침대"><rect x="4" y="22" width="112" height="24" rx="6"/><rect x="4" y="6" width="14" height="40" rx="5"/><rect x="22" y="12" width="26" height="12" rx="6" class="pillow"/><path d="M12 46v6M108 46v6"/></svg>
-    <svg class="f-item" id="f-plant" viewBox="0 0 56 90" hidden role="img" aria-label="화분"><path d="M28 56C28 40 18 30 8 28c0 14 8 24 20 28ZM28 56c0-18 8-34 20-40-2 18-8 32-20 40Z" class="leaf"/><path d="M14 56h28l-4 28H18l-4-28Z"/></svg>
+      <div class="gp-preview-order" id="preview-order" hidden>
+        <div><strong id="preview-name"></strong><span id="preview-price"></span></div>
+        <button type="button" id="confirm-furniture">이 위치에 구매·설치</button>
+      </div>
+    </aside>
+    <div><p id="shop-status" class="gp-shop-status" role="status" tabindex="-1"></p><ul class="gp-shop" id="shop"><li class="gp-empty">불러오는 중…</li></ul></div>
   </div>
+</dialog>
 
-  <div class="drops" id="drops" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-  <div class="sparks" id="sparks" aria-hidden="true"><i></i><i></i><i></i></div>
-
-  <div class="bubble" id="bubble">
-    <svg class="b-drop" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.7s-6 6.6-6 11.3a6 6 0 0 0 12 0c0-4.7-6-11.3-6-11.3Z"/></svg>
-    <span id="bubble-text" aria-live="polite">눅눅이가 방을 둘러보는 중…</span>
-  </div>
-  <img class="hero-mascot" src="{{ url_for('static', filename='img/mascot.webp') }}" alt="">
-  <p class="live" id="live" aria-live="polite"><span class="dot" aria-hidden="true"></span><span id="live-text">불러오는 중</span></p>
-</section>
-
-<div class="side">
-  <section class="card-box" aria-labelledby="mis-title">
-    <h2 id="mis-title">오늘의 미션</h2>
-    <ul class="missions" id="missions"><li class="empty">불러오는 중…</li></ul>
-  </section>
-
-  <section class="card-box" aria-labelledby="shop-title">
-    <h2 id="shop-title">가구 상점</h2>
-    <ul class="shop" id="shop"><li class="empty">불러오는 중…</li></ul>
-  </section>
-
-  <section class="node-area" aria-labelledby="nodes-title">
-    <div class="area-head">
-      <h2 id="nodes-title">센서별 현재 값</h2>
-      <a class="more" href="{{ url_for('history') }}">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18"/><path d="m7 15 4-5 3 3 5-6"/></svg>
-        습도 기록 보기
-      </a>
-    </div>
-    <div id="nodes" class="nodes">
-      <p class="empty">불러오는 중…</p>
-    </div>
-  </section>
-</div>
-<p class="toast" id="toast" role="status" aria-live="polite" hidden></p>
+{% include "components/wardrobe_analysis.html" %}
+<dialog class="gp-dialog gp-settings-dialog" id="settings-dialog" aria-labelledby="settings-title"><div class="gp-dialog-head"><div><small>게임 설정</small><h2 id="settings-title">설정</h2></div><button type="button" data-close aria-label="닫기">×</button></div><form method="post" action="{{ url_for('logout') }}"><button class="gp-settings-logout" type="submit">로그아웃</button></form></dialog>
 {% endblock %}
 
 {% block script %}
 <script>
   const MOLD = 70, DAMP = 60, STALE_SEC = 30;
-  const ICON = {
-    ok: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>',
-    warn: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.7s-6 6.6-6 11.3a6 6 0 0 0 12 0c0-4.7-6-11.3-6-11.3Z"/></svg>',
-    danger: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4M12 17h.01"/></svg>',
-  };
-  const LEVEL = {
-    ok: { label: '쾌적', title: '옷장이 쾌적해요', desc: (n, h) => `가장 습한 ${n}도 ${h}%예요. 지금처럼 유지하면 돼요.` },
-    warn: { label: '조금 습함', title: '조금 습해요', desc: (n, h) => `${n} 습도가 ${h}%예요. 70%를 넘지 않게 지켜볼게요.` },
-    danger: { label: '곰팡이 주의', title: '곰팡이 주의!', desc: (n, h) => `${n} 습도가 ${h}%예요. 환기하거나 제습제를 확인해 주세요.` },
-  };
+  const $ = id => document.getElementById(id);
   const levelOf = h => h >= MOLD ? 'danger' : h >= DAMP ? 'warn' : 'ok';
   const ago = s => s < 60 ? `${s}초 전` : s < 3600 ? `${Math.floor(s / 60)}분 전` : `${Math.floor(s / 3600)}시간 전`;
-
-  const $ = id => document.getElementById(id);
-  let lastTs = null;
-
-  function renderStatus(data) {
-    const hero = $('status'), badge = $('status-badge');
-    if (!data.length) {
-      hero.dataset.level = 'none'; badge.hidden = true;
-      $('status-title').textContent = '센서를 기다리는 중';
-      $('status-desc').textContent = '아직 받은 센서값이 없어요. 노드를 켜 주세요.';
-      return;
-    }
-    const top = data.reduce((a, b) => (b.hum > a.hum ? b : a));
-    const lv = levelOf(top.hum), h = top.hum.toFixed(0);
-    hero.dataset.level = lv;
-    badge.hidden = false;
-    badge.innerHTML = `${ICON[lv]}${LEVEL[lv].label}`;
-    $('status-title').textContent = LEVEL[lv].title;
-    $('status-desc').textContent = LEVEL[lv].desc(top.node, h);
-    lastTs = Math.max(...data.map(n => n.ts));
-    tick();
-  }
-
-  // 마지막 측정이 얼마나 지났는지: 오래되면 '끊김'으로 표시
-  function tick() {
-    if (lastTs == null) return;
-    const s = Math.max(0, Math.round(Date.now() / 1000 - lastTs));
-    const stale = s > STALE_SEC;
-    $('live').classList.toggle('stale', stale);
-    $('live-text').textContent = stale ? `센서 신호가 끊긴 것 같아요 · 마지막 측정 ${ago(s)}` : `실시간 · 마지막 측정 ${ago(s)}`;
-  }
-
-  const airOf = t => t > 660 ? ['danger', '나쁨'] : t >= 220 ? ['warn', '보통'] : ['ok', '좋음'];
-  const airBox = t => { const [c, l] = airOf(t); return `<div class="air"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h11a3 3 0 1 0-3-3M3 16h14a3 3 0 1 1-3 3M3 12h17"/></svg>공기질 <em class="${c}">${l}</em></span><strong>${Math.round(t)}<small>ppb</small></strong></div>`; };
-
-  function renderNodes(data) {
-    const box = $('nodes');
-    if (!data.length) {
-      box.innerHTML = '<p class="empty">아직 받은 센서값이 없어요. 노드를 켜 주세요.</p>';
-      return;
-    }
-    box.innerHTML = data.map(n => {
-      const lv = levelOf(n.hum);
-      return `
-      <article class="node">
-        <div class="node-head">
-          <h3>${esc(n.node)}</h3>
-          <span class="chip ${lv}">${LEVEL[lv].label}</span>
-        </div>
-        <div class="vals">
-          <div><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4v10.5a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z"/></svg>온도</span><strong>${n.temp.toFixed(1)}°C</strong></div>
-          <div><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.7s-6 6.6-6 11.3a6 6 0 0 0 12 0c0-4.7-6-11.3-6-11.3Z"/></svg>습도</span><strong>${n.hum.toFixed(0)}%</strong></div>
-          ${n.weight == null ? '' : `<div><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8h12l2 12H4L6 8Z"/><path d="M9 8a3 3 0 0 1 6 0"/></svg>제습제</span><strong>${Math.max(0, n.weight).toFixed(0)}g</strong></div>`}
-          ${n.tvoc == null ? '' : airBox(n.tvoc)}
-        </div>
-        <div class="meter" aria-hidden="true"><i style="width:${Math.min(100, n.hum)}%"></i></div>
-        <time>${new Date(n.ts * 1000).toLocaleTimeString('ko-KR')} 측정</time>
-      </article>`;
-    }).join('');
-  }
-
-  async function refresh() {
-    let data;
-    try {
-      data = await getJSON('{{ url_for("api_latest") }}');
-      if (!data) return;
-    } catch (e) {
-      $('nodes').innerHTML = `<p class="empty">${esc(e.message || '서버에 연결할 수 없어요.')}</p>`;
-      $('live-text').textContent = '서버에 연결할 수 없어요';
-      $('live').classList.add('stale');
-      return;
-    }
-    renderStatus(data);
-    renderNodes(data);
-  }
-
-  // ── 게임 상태 (/api/game): 날씨·미션·상점·눅눅이 ──
-  const demo = new URLSearchParams();
-  const q = new URLSearchParams(location.search);
-  for (const k of ['sky', 'day']) if (q.has(k)) demo.set(k, q.get(k));
+  const WEATHER_ICON = { clear: '☀️', partly: '🌤️', cloudy: '☁️', rain: '🌧️', snow: '🌨️', thunder: '⛈️', fog: '🌫️' };
+  const STATE = { available: ['새 미션', 'new'], running: ['진행 중', 'run'], claimable: ['보상 받기', 'claim'], cooldown: ['완료', 'done'] };
+  const REWARD = r => `+${r.xp} XP · +${r.coins} 코인`;
+  const post = (url, timeout = 4000) => { const controller = new AbortController(), timer = setTimeout(() => controller.abort(), timeout); return fetch(url, { method: 'POST', headers: { Accept: 'application/json' }, signal: controller.signal }).finally(() => clearTimeout(timer)); };
+  const demo = new URLSearchParams(), query = new URLSearchParams(location.search);
+  for (const k of ['sky', 'day']) if (query.has(k)) demo.set(k, query.get(k));
   const GAME_URL = '/api/game' + (demo.size ? '?' + demo : '');
-  const post = url => fetch(url, { method: 'POST', headers: { Accept: 'application/json' } });
-
-  function setSky(sky, day) {
-    const w = $('window');
-    w.dataset.sky = sky;
-    w.dataset.day = day ? '1' : '0';
-  }
-
-  function renderWeather(w) {
-    if (!w) {  // 서버가 날씨를 못 가져옴: 시간대로 맑은 하늘
-      const h = new Date().getHours();
-      setSky('clear', h >= 6 && h < 18);
-      $('weather-cap').textContent = '바깥 날씨를 불러오지 못했어요';
-      return;
-    }
-    setSky(w.sky, w.day);
-    $('weather-cap').textContent = `${w.place} · ${w.label} ${Math.round(w.temp)}°C · 습도 ${w.hum}%`;
-  }
+  let lastTs = null, gameData = null, toastTimer, moving = false, buying = false, gameRevision = 0;
 
   function renderPlayer(p) {
-    $('p-lv').textContent = `Lv.${p.level}`;
-    $('p-title').textContent = p.title;
-    const pct = p.next_xp ? Math.min(100, Math.round(p.xp / p.next_xp * 100)) : 100;
-    $('xp-fill').style.width = pct + '%';
-    $('xp').setAttribute('aria-valuenow', pct);
-    $('p-xp').textContent = p.next_xp ? `${p.xp} / ${p.next_xp} XP` : `${p.xp} XP · 최고 레벨`;
-    $('p-coins').textContent = p.coins;
+    $('gp-game').dataset.level = p.level;
+    $('p-lv').textContent = `Lv.${p.level}`; $('p-title').textContent = p.title;
+    const before = [0, 0, 100, 250, 500, 1000][p.level] || 0;
+    const pct = p.next_xp ? Math.min(100, Math.round((p.xp - before) / Math.max(1, p.next_xp - before) * 100)) : 100;
+    $('xp-fill').style.width = pct + '%'; $('xp').setAttribute('aria-valuenow', pct);
+    $('p-xp').textContent = p.next_xp ? `${p.xp} / ${p.next_xp} XP` : `${p.xp} XP · 최고 레벨`; $('p-coins').textContent = p.coins;
   }
-
+  const roomScenes = [$('gp-game'), $('shop-preview')];
+  let lastWeather;
+  function renderWeather(w) {
+    if (!w && lastWeather) return;
+    if (!w) { $('weather-icon').textContent = '❔'; $('weather-main').textContent = '날씨 연결 대기'; $('weather-detail').textContent = '기상청 정보를 불러오지 못했어요.'; return; }
+    lastWeather = w;
+    for (const scene of roomScenes) {
+      scene.dataset.sky = w.sky;
+      scene.dataset.day = w.day === false ? 'night' : 'day';
+    }
+    $('weather-icon').textContent = WEATHER_ICON[w.sky] || '☁️'; $('weather-main').textContent = `${w.label} · ${w.temp == null ? '–' : Math.round(w.temp) + '°C'}`; $('weather-detail').textContent = `${w.place} · 바깥 습도 ${w.hum == null ? '–' : w.hum + '%'}`;
+    $('tip-text').textContent = ['rain','thunder'].includes(w.sky) ? '비 오는 날엔 옷장이 쉽게 습해져요. 창문과 제습제를 확인해 주세요!' : w.hum >= 70 ? '바깥 습도가 높아요. 환기 전 실내외 습도를 비교해 주세요!' : '오늘은 환기하기 좋은 날이에요. 실내 공기를 바꿔 보세요!';
+  }
+  let victoryTimer, selectedTitle = 0;
+  const TITLES = [
+    ['🏡', '첫걸음 집사', '경험치 5 XP 모으기', 'xp', 5],
+    ['🌿', '쾌적한 집사', '경험치 35 XP 모으기', 'xp', 35],
+    ['⭐', '성장하는 집사', '경험치 100 XP 모으기', 'xp', 100],
+    ['🏅', '꾸준한 집사', '경험치 250 XP 모으기', 'xp', 250],
+    ['🎖️', '우리 집 관리왕', '경험치 500 XP 모으기', 'xp', 500],
+    ['👑', '마스터 집사', '경험치 1,000 XP 모으기', 'xp', 1000],
+    ['🪴', '초록빛 방', '화분 설치하기', 'plant'],
+    ['🛏️', '포근한 집', '침대 설치하기', 'bed'],
+    ['💡', '따뜻한 불빛', '무드등 설치하기', 'lamp'],
+    ['🧺', '아늑한 바닥', '러그 설치하기', 'rug'],
+    ['🪄', '인테리어 고수', '가구 3개 설치하기', 'furniture', 3],
+    ['🏰', '완벽한 우리 집', '가구 6개 설치하기', 'furniture', 6],
+  ];
+  function renderTitles() {
+    const owned = gameData?.furniture.owned || [];
+    const xp = gameData?.player.xp || 0;
+    const grid = $('titles-grid');
+    const state = JSON.stringify([xp, owned, selectedTitle]);
+    if (grid.dataset.state === state) return;
+    grid.dataset.state = state;
+    const unlocked = ([,,, type, goal]) => type === 'xp' ? xp >= goal :
+      type === 'furniture' ? owned.length >= goal : owned.includes(type);
+    const [icon, title, condition] = TITLES[selectedTitle];
+    const earned = unlocked(TITLES[selectedTitle]);
+    $('titles-count').textContent = `수집 현황 ${TITLES.filter(unlocked).length} / ${TITLES.length}`;
+    $('titles-grid').innerHTML = TITLES.map((entry, index) => `<button type="button" data-title-index="${index}" aria-pressed="${index === selectedTitle}" class="${unlocked(entry) ? 'earned' : 'locked'}"><span aria-hidden="true">${unlocked(entry) ? '✓' : '🔒'}</span><b aria-hidden="true">${entry[0]}</b><strong>${entry[1]}</strong><small>${unlocked(entry) ? '획득 완료' : '미획득'}</small></button>`).join('');
+    $('title-detail').innerHTML = `<span aria-hidden="true">${icon}</span><h2>${title}</h2><p>획득 조건</p><strong>${condition}</strong><small>${earned ? '✓ 획득 완료' : '🔒 아직 획득하지 않았어요'}</small>`;
+  }
+  function showVictory(title, reward) {
+    const banner = $('victory');
+    banner.innerHTML = `<strong>✨ ${esc(title)} 성공!</strong><span>${esc(REWARD(reward))}</span>`;
+    banner.hidden = false;
+    $('gp-mascot').classList.add('celebrate');
+    clearTimeout(victoryTimer);
+    victoryTimer = setTimeout(() => {
+      banner.hidden = true;
+      $('gp-mascot').classList.remove('celebrate');
+      if (gameData && !moving) renderRoom(gameData);
+    }, 3500);
+  }
   function renderRoom(g) {
-    const hero = $('status');
-    hero.dataset.mood = g.mood;
-    $('bubble-text').textContent = g.line;
-    const hum = g.inside ? g.inside.hum : null;
-    $('drops').classList.toggle('on', hum != null && hum >= 70);
-    $('sparks').classList.toggle('on', (g.mood === 'happy' || g.mood === 'calm') && hum != null && hum < 60);
-    $('window').dataset.closed = g.window_closed ? '1' : '0';
-    const sat = g.desiccants.length ? Math.max(...g.desiccants.map(d => d.saturation)) : null;
-    const pct = sat == null ? 0 : Math.round(sat * 100);
-    $('jar-fill').style.height = pct + '%';
-    $('jar-tag').textContent = sat == null ? '제습제 –' : `제습제 ${pct}%`;
-    $('jar-wrap').dataset.hot = pct >= 80 ? '1' : '0';
-    for (const id of ['plant', 'bed', 'dehumidifier']) $('f-' + id).toggleAttribute('hidden', !g.furniture.owned.includes(id));  // SVG에는 .hidden 속성이 없다
+    const brief = g.missions.find(m => m.id === 'brief');
+    const oldReminder = g.line === '으… 조금 습해! 옷장을 같이 확인해 줘.';
+    const line = oldReminder && brief?.state === 'cooldown'
+      ? '오늘 옷장 상태는 확인했어! 미션에서 남은 할 일을 볼 수 있어.'
+      : g.line;
+    if ($('victory').hidden) {
+      $('gp-game').dataset.mood = g.mood;
+      $('bubble-text').textContent = line;
+    }
+    const hum = g.inside ? Math.round(g.inside.hum) : null;
+    const temp = g.inside?.temp == null ? null : Math.round(g.inside.temp * 10) / 10;
+    $('inside-temp').textContent = temp == null ? '–' : `${temp}°C`;
+    $('inside-hum').textContent = $('wardrobe-hum').textContent = hum == null ? '–' : `${hum}%`;
+    const state = hum == null ? '측정 대기' : hum >= MOLD ? '매우 습함' : hum >= DAMP ? '조금 습함' : '쾌적';
+    $('inside-state').textContent = state; $('inside-state').dataset.level = $('wardrobe-control').dataset.level = hum == null ? 'none' : levelOf(hum);
   }
-
-  const REWARD = r => `+${r.xp}XP · ${r.coins}코인`;
-  const STATE = {
-    available: ['새 미션', 'new'], running: ['진행 중', 'run'],
-    claimable: ['보상 받기', 'claim'], cooldown: ['완료(대기 중)', 'done'],
-  };
-  let gameKey = '';
   function renderLists(g) {
-    const key = JSON.stringify([g.missions, g.furniture, g.player.coins]);
-    if (key === gameKey) return;  // 바뀐 게 없으면 다시 그리지 않아 포커스 유지
-    gameKey = key;
-    $('missions').innerHTML = g.missions.length ? g.missions.map(m => {
+    const actionable = g.missions.filter(m => m.state === 'available' || m.state === 'claimable');
+    $('mission-count').textContent = actionable.length; $('mission-count').hidden = !actionable.length;
+    const done = g.missions.filter(m => m.state === 'cooldown').length;
+    $('mission-progress').max = Math.max(g.missions.length, 1);
+    $('mission-progress').value = done;
+    $('mission-progress-label').textContent = `${done} / ${g.missions.length} 완료`;
+    const icons = {brief: '🚪', ventilate: '🪟', rain_window: '🌧️', desiccant: '🧊'};
+    const list = g.missions.map(m => {
       const [label, cls] = STATE[m.state] || [m.state, 'new'];
-      return `<li class="mission" data-state="${esc(m.state)}">
-        <div class="m-top"><h3>${esc(m.title)}</h3><span class="st ${cls}">${esc(label)}</span></div>
-        <p class="m-desc">${esc(m.desc)}</p>
-        <div class="m-foot"><span class="reward">${esc(REWARD(m.reward))}</span>
-        ${m.action ? `<button type="button" class="btn" data-mission="${esc(m.id)}">${esc(m.action)}</button>` : ''}</div>
+      return `<li class="gp-mission" data-state="${esc(m.state)}">
+        <div class="gp-mission-icon" aria-hidden="true">${icons[m.id] || '🏠'}</div>
+        <div class="gp-mission-copy"><div><strong>${esc(m.title)}</strong><span class="${cls}">${esc(label)}</span></div><p>${esc(m.state === 'cooldown' ? '완료했어요. 보상이 반영됐어요.' : m.state === 'running' ? '센서에서 습도와 공기질 변화를 확인하고 있어요.' : m.desc)}</p></div>
+        <div class="gp-mission-prize"><span>보상</span><strong>${esc(REWARD(m.reward))}</strong></div>
+        ${m.action ? `<button type="button" data-mission="${esc(m.id)}">${esc(m.action)}</button>` : ''}
       </li>`;
-    }).join('') : '<li class="empty">지금은 할 일이 없어요. 쾌적하게 유지 중!</li>';
-    $('shop').innerHTML = g.furniture.shop.map(it => {
-      const dis = it.owned || g.player.coins < it.price;
-      return `<li class="item${it.owned ? ' owned' : ''}"><strong>${esc(it.name)}</strong>
-        <span class="price">${it.price}코인</span>
-        <button type="button" class="btn sm" data-item="${esc(it.id)}" ${dis ? 'disabled' : ''}>${it.owned ? '보유 중' : g.player.coins < it.price ? '코인 부족' : '구매'}</button></li>`;
-    }).join('');
+    }).join('') || '<li class="gp-empty">지금은 할 일이 없어요. 쾌적하게 유지 중!</li>';
+    if ($('missions').dataset.rendered !== list) {
+      $('missions').innerHTML = list;
+      $('missions').dataset.rendered = list;
+    }
   }
-
-  let toastTimer;
-  function toast(msg) {
-    const t = $('toast');
-    t.textContent = msg; t.hidden = false;
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => { t.hidden = true; }, 3000);
+  {% include "components/furniture_script.js" %}
+  function applySensorTime(data) {
+    lastTs = data.length ? Math.max(...data.map(n => n.ts)) : null;
+    if (lastTs == null) sensorStatus('수신된 센서값 없음', true);
+    else tick();
   }
-
-  async function loadGame() {
-    try {
-      const g = await getJSON(GAME_URL);
-      if (!g) return;
-      renderPlayer(g.player); renderWeather(g.weather); renderRoom(g); renderLists(g);
-    } catch (e) {
-      renderWeather(null);
-      // 조용히 비어 있지 않게: 이유를 미션 칸에 보여 준다 (예: DB 테이블이 아직 없음)
-      const box = document.querySelector('[aria-labelledby="mis-title"]');
-      if (box) {
-        let p = box.querySelector('.game-error');
-        if (!p) { p = document.createElement('p'); p.className = 'empty game-error'; p.setAttribute('role', 'alert'); box.appendChild(p); }
-        p.textContent = `게임 정보를 불러오지 못했어요: ${e.message || '서버 오류'}`;
+  function sensorStatus(text, inactive, detail = text) {
+    $('sensor-badge').textContent = text;
+    $('sensor-badge').dataset.inactive = String(inactive);
+    $('live').classList.toggle('stale', inactive);
+    $('live-text').textContent = detail;
+  }
+  function isDemoSensor() {
+    // Older preview processes strip Jinja expressions instead of evaluating them.
+    const source = gameData?.sensor_source || $('gp-game').dataset.sensorSource || 'demo';
+    return source === 'demo';
+  }
+  function tick() {
+    if (isDemoSensor()) return;
+    if (lastTs == null) return;
+    const sec = Math.max(0, Math.round(Date.now() / 1000 - lastTs));
+    const stale = sec > STALE_SEC;
+    sensorStatus(stale ? '최근 측정 없음' : '실시간 측정 중', stale, `마지막 측정 · ${ago(sec)}`);
+  }
+  function toast(msg) { const t = $('toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 1800); }
+  function scheduleFidget() {
+    const delay = 14000 + Math.random() * 10000;
+    setTimeout(() => {
+      const mascot = $('gp-mascot');
+      if (!moving && !$('home-view').hidden && !document.querySelector('dialog[open]')) {
+        mascot.classList.add('fidget');
+        setTimeout(() => mascot.classList.remove('fidget'), 760);
       }
+      scheduleFidget();
+    }, delay);
+  }
+  async function refreshSensors() {
+    try {
+      const data = await getJSON('/api/latest');
+      if (data) applySensorTime(data);
+    } catch (e) {
+      lastTs = null;
+      const message = e.message || '센서 서버에 연결할 수 없어요.';
+      sensorStatus('연결 확인 실패', true, message);
     }
   }
-
-  // 미션·상점 버튼: 요청 중에는 눌리지 않게 하고, 끝나면 상태를 다시 받는다
-  document.addEventListener('click', async ev => {
-    const btn = ev.target.closest('button[data-mission], button[data-item]');
-    if (!btn) return;
-    btn.disabled = true;
-    const url = btn.dataset.mission ? '/api/missions/' + btn.dataset.mission : '/api/shop/' + btn.dataset.item;
+  async function loadGame() {
+    if (buying) return;
+    const revision = ++gameRevision;
     try {
-      const res = await post(url);
-      if (res.redirected) { location.href = res.url; return; }
-      const data = await res.json();
-      toast(data.message || data.error || (res.ok ? '완료!' : '할 수 없어요.'));
-    } catch {
-      toast('서버에 연결할 수 없어요.');
+      const g = await getJSON(GAME_URL, 3500);
+      if (!g || revision !== gameRevision) return;
+      const updateShop = !gameData || g.player.coins !== gameData.player.coins ||
+        g.furniture.owned.join() !== gameData.furniture.owned.join();
+      const ventilation = g.missions.find(m => m.id === 'ventilate' && m.state === 'cooldown');
+      if (ventilation && gameData?.missions.some(m => m.id === 'ventilate' && m.state === 'running')) {
+        showVictory(ventilation.title, ventilation.reward);
+      }
+      gameData = g;
+      tick();
+      renderPlayer(g.player);
+      if (g.weather) renderWeather(g.weather);
+      if (!moving) renderRoom(g);
+      renderLists(g);
+      if (updateShop) renderFurniture(g);
+      else if (!layoutDraft && !savingLayout) renderInstalled(g);
+      if (!$('titles-view').hidden) renderTitles();
+    } catch (e) {
+      if (revision === gameRevision) toast(e.name === 'AbortError' ? '게임 정보를 불러오는 데 시간이 걸리고 있어요.' : (e.message || '게임 정보를 불러오지 못했어요.'));
     }
-    gameKey = '';  // 요청이 실패해도 버튼 상태를 되돌린다
+  }
+  async function loadWeather() { try { const w = await getJSON('/api/weather', 4000); if (w) renderWeather(w); } catch (e) { renderWeather(null); } }
+  const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+  const MISSION_TARGET = {
+    brief: { control: 'wardrobe-control', line: '옷장 환경을 확인하고 올게!' },
+    ventilate: { control: 'window-control', line: '창문 쪽으로 가서 환기할게!' },
+    desiccant: { control: 'wardrobe-control', line: '옷장 제습제를 확인하고 올게!' },
+    rain_window: { control: 'window-control', line: '비가 와! 창문이 닫혔는지 볼게!' },
+  };
+  async function walk(name, x) {
+    const mascot = $('gp-mascot');
+    mascot.dataset.facing = name === 'out' ? 'back' : 'front';
+    mascot.classList.remove('fidget');
+    mascot.classList.add('walking');
+    mascot.style.setProperty('--destination-x', x ?? '');
+    mascot.classList.toggle('at-destination', name === 'out');
+    // Flush position before collecting only the movement transitions.
+    mascot.getBoundingClientRect();
+    const steps = mascot.getAnimations().filter(step => ['left', 'top'].includes(step.transitionProperty));
+    await Promise.allSettled(steps.map(step => step.finished));
+    mascot.classList.remove('walking');
+  }
+  async function moveMascot(target, message = target.line, pause = 460) {
+    const marker = $('walk-marker');
+    const stage = marker.parentElement.getBoundingClientRect();
+    const control = $(target.control).getBoundingClientRect();
+    const x = ((control.left + control.width / 2 - stage.left) / stage.width) * 100 + '%';
+    moving = true;
+    $('bubble-text').textContent = message;
+    const floor = target.control === 'wardrobe-control'
+      ? Math.min(84, (control.bottom - stage.top) / stage.height * 100 + 4) + '%'
+      : '';
+    $('gp-mascot').style.setProperty('--target-floor', floor);
+    marker.style.left = x;
+    marker.style.top = floor;
+    marker.hidden = false;
+    await walk('out', x);
+    if (pause) await wait(pause);
+  }
+  async function returnMascot(message) {
+    const mascot = $('gp-mascot');
+    $('walk-marker').hidden = true;
+    await walk('home');
+    if (message) $('bubble-text').textContent = message;
+    moving = false;
+  }
+  let windowNoticeTimer;
+  function setWindowOpen(open) {
+    roomScenes.forEach(scene => { scene.dataset.windowOpen = String(open); });
+    $('window-control').setAttribute('aria-pressed', String(open));
+    $('window-label').textContent = open ? '창문 닫기' : '창문 열기';
+    $('window-notice-text').textContent = open ? '가상 창문을 열었어요' : '가상 창문을 닫았어요';
+    $('window-notice').hidden = false;
+    clearTimeout(windowNoticeTimer);
+    windowNoticeTimer = setTimeout(() => { $('window-notice').hidden = true; }, 2000);
+  }
+  async function runAction(url, missionId) {
+    const target = MISSION_TARGET[missionId];
+    const title = gameData?.missions.find(m => m.id === missionId)?.title || '미션';
+    const request = post(url).then(res => res.json(), () => null).catch(() => null);
+    if (target) await moveMascot(target);
+    const data = await request;
+    if (data?.ok && missionId === 'ventilate') setWindowOpen(true);
+    const message = data?.message || data?.error || (data ? '지금은 할 수 없어요.' : '서버에 연결할 수 없어요.');
+    if (target) await returnMascot(message);
+    if (data?.ok && data.reward) {
+      if (data.player) renderPlayer(data.player);
+      showVictory(title, data.reward);
+    } else toast(message);
     await loadGame();
+  }
+  async function useWindow() {
+    if (moving) return;
+    const btn = $('window-control');
+    const isOpen = btn.getAttribute('aria-pressed') === 'false';
+    btn.setAttribute('aria-disabled', 'true');
+    btn.setAttribute('aria-busy', 'true');
+    try {
+      await moveMascot(MISSION_TARGET.ventilate, isOpen ? '창문을 열고 올게!' : '창문을 닫고 올게!');
+      setWindowOpen(isOpen);
+      const vent = isOpen && gameData?.missions.some(m => m.id === 'ventilate' && m.state === 'available');
+      let message = isOpen ? '가상 창문을 열었어요.' : '가상 창문을 닫았어요.';
+      let reward;
+      if (vent) {
+        try {
+          const response = await post('/api/missions/ventilate' + (demo.size ? '?' + demo : ''));
+          const data = await response.json();
+          message = data.message || message;
+          if (data.ok) reward = data.reward;
+        } catch { message = '서버에 연결할 수 없어요.'; }
+      }
+      await returnMascot(message);
+      if (reward) showVictory('환기하기', reward);
+      else if (vent) toast(message);
+      if (vent) await loadGame();
+    } finally {
+      btn.removeAttribute('aria-disabled');
+      btn.removeAttribute('aria-busy');
+    }
+  }
+  document.addEventListener('click', async ev => {
+    const open = ev.target.closest('[data-open]');
+    if (open) {
+      if (open.dataset.open === 'sensor-dialog') openWardrobe();
+      else if (open.dataset.open === 'shop-dialog') openFurnitureShop();
+      else $(open.dataset.open).showModal();
+      return;
+    }
+    if (ev.target.closest('[data-close]')) { ev.target.closest('dialog').close(); return; }
+    if (ev.target.closest('#window-control')) { await useWindow(); return; }
+    if (ev.target.closest('#wardrobe-control')) { openWardrobe(true); return; }
+    const titleTile = ev.target.closest('[data-title-index]');
+    if (titleTile) {
+      selectedTitle = Number(titleTile.dataset.titleIndex);
+      renderTitles();
+      $('titles-grid').children[selectedTitle].focus();
+      return;
+    }
+    const action = ev.target.closest('[data-mission]');
+    if (action && !moving) {
+      action.disabled = true;
+      history.replaceState(null, '', location.pathname + location.search);
+      showView(false);
+      $('wardrobe-control').focus({preventScroll: true});
+      await runAction('/api/missions/' + action.dataset.mission + (demo.size ? '?' + demo : ''), action.dataset.mission);
+      action.disabled = false;
+    }
+    // 빈 바닥을 클릭해도 캐릭터가 계속 따라다니지 않는다. 상호작용할 때만 짧게 움직인다.
   });
-
-  refresh();
-  loadGame();
-  setInterval(refresh, 5000);
-  setInterval(tick, 1000);
-  setInterval(loadGame, 15000);
+  function showView(focus = true) {
+    const missions = location.hash === '#missions';
+    const titles = location.hash === '#titles';
+    const ranking = location.hash === '#ranking';
+    $('home-view').hidden = missions || titles || ranking;
+    $('missions-view').hidden = !missions;
+    $('titles-view').hidden = !titles;
+    $('ranking-view').hidden = !ranking;
+    if (titles) renderTitles();
+    if (ranking) loadRanking();
+    if (focus) $(ranking ? 'ranking-heading' : missions ? 'mission-title' : titles ? 'titles-heading' : 'home-view').focus({preventScroll: true});
+  }
+  {% include "components/analysis_script.js" %}
+  window.addEventListener('hashchange', () => showView());
+  showView(false);
+  $('sensor-badge').hidden = $('live').hidden = isDemoSensor();
+  document.querySelectorAll('dialog').forEach(d => d.addEventListener('click', ev => { const r = d.getBoundingClientRect(); if (ev.clientX < r.left || ev.clientX > r.right || ev.clientY < r.top || ev.clientY > r.bottom) d.close(); }));
+  loadGame(); loadWeather();
+  'requestIdleCallback' in window ? requestIdleCallback(refreshSensors, { timeout: 1200 }) : setTimeout(refreshSensors, 300);
+  scheduleFidget(); setInterval(refreshSensors, 5000); setInterval(loadGame, 30000); setInterval(loadWeather, 600000); setInterval(tick, 1000);
 </script>
 {% endblock %}

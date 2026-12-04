@@ -36,7 +36,10 @@ sleep 3  # MySQL이 접속을 받을 준비가 될 때까지
 
 # tmux 서버가 이미 떠 있으면 현재 환경변수를 물려받지 않으므로 -e로 직접 넘긴다
 ENVS=(-e DB_HOST="$DB_HOST" -e DB_PORT="$DB_PORT" -e DB_USER="$DB_USER" -e DB_NAME="$DB_NAME"
-      -e DB_PASSWORD="$DB_PASSWORD" -e PORT="$PORT" -e SECRET_KEY="$SECRET_KEY" -e NODE_TOKEN="${NODE_TOKEN:-}")
+      -e DB_PASSWORD="$DB_PASSWORD" -e PORT="$PORT" -e SECRET_KEY="$SECRET_KEY" -e NODE_TOKEN="${NODE_TOKEN:-}"
+      -e WARDROBE_NODE="${WARDROBE_NODE:-$NODE_NAME}"
+      -e KMA_SERVICE_KEY="${KMA_SERVICE_KEY:-}" -e KMA_PLACE="${KMA_PLACE:-부산}"
+      -e KMA_NX="${KMA_NX:-98}" -e KMA_NY="${KMA_NY:-76}")
 tmux new-session -d -s "$SESSION" -n web "${ENVS[@]}" \
   "source $VENV/bin/activate && python3 app.py; echo; echo '서버가 멈췄어요. Enter를 누르면 창이 닫혀요.'; read"
 if [ "${NODE:-1}" = 1 ]; then

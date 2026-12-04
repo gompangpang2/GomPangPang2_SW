@@ -25,7 +25,7 @@ state = {}
 
 
 def reset():
-    state.update(players={}, missions={}, desics={}, furniture={}, humidity=[], tvoc=None, weather=None, rewards=[])
+    state.update(players={}, missions={}, desics={}, furniture={}, placements={}, humidity=[], tvoc=None, weather=None, rewards=[])
 
 
 def ep(uid):
@@ -34,12 +34,6 @@ def ep(uid):
 
 db.ensure_player = lambda u: dict(ep(u))
 db.add_reward = lambda u, xp, c: (ep(u).update(xp=ep(u)["xp"] + xp, coins=ep(u)["coins"] + c))
-def spend(u, p):
-    if ep(u)["coins"] < p:
-        return False
-    ep(u)["coins"] -= p
-    return True
-db.spend_coins = spend
 db.get_missions = lambda u: {k[1]: dict(v) for k, v in state["missions"].items() if k[0] == u}
 db.set_mission = lambda u, m, s, st=None, d=None, b=None, bt=None: state["missions"].__setitem__(
     (u, m), {"state": s, "started_at": st, "done_at": d, "baseline": b, "baseline_tvoc": bt})
@@ -65,15 +59,32 @@ def upsert(n, b, l, r):
     old = state["desics"].get(n, {})
     state["desics"][n] = {"base_weight": b, "last_weight": l, "replaced_at": T if r else old.get("replaced_at")}
 db.upsert_desiccant = upsert
-db.furniture_list = lambda u: sorted(state["furniture"].get(u, set()))
-def add_f(u, i):
-    s = state["furniture"].setdefault(u, set())
-    if i in s:
+db.furniture_placements = lambda u: state["placements"].get(u, {})
+
+
+def save_layout(uid, positions):
+    if not positions.keys() <= state["furniture"].get(uid, set()):
         return False
-    s.add(i)
+    state["placements"].setdefault(uid, {}).update(positions)
     return True
-db.add_furniture = add_f
-db.remove_furniture = lambda u, i: state["furniture"].get(u, set()).discard(i)
+
+
+db.save_furniture_placements = save_layout
+db.furniture_list = lambda u: sorted(state["furniture"].get(u, set()))
+def purchase(u, i, price, position):
+    owned = state["furniture"].setdefault(u, set())
+    if i in owned:
+        return "owned"
+    if ep(u)["coins"] < price:
+        return "insufficient"
+    ep(u)["coins"] -= price
+    owned.add(i)
+    if position is not None:
+        save_layout(u, {i: position})
+    return "purchased"
+
+
+db.purchase_furniture = purchase
 db.inside_max_humidity = lambda: state["humidity"] and {"hum": state["humidity"][0], "node": "closet1", "tvoc": state["tvoc"]} or None
 weather.get_current = lambda sky=None, day=None: (dict(state["weather"], sky=sky) if sky and state["weather"] else state["weather"])
 
@@ -210,12 +221,12 @@ with c.session_transaction() as sess:
 
 reset(); W("rain", 86); state["humidity"] = [74]
 j = c.get("/api/game").get_json()
-assert set(j) == {"player", "weather", "inside", "desiccants", "missions", "mood", "line", "window_closed", "furniture"}
+assert set(j) == {"player", "weather", "sensor_source", "inside", "desiccants", "missions", "mood", "line", "window_closed", "furniture"}
 assert set(j["player"]) == {"xp", "coins", "level", "next_xp", "title"}
-assert set(j["furniture"]) == {"owned", "shop"} and set(j["furniture"]["shop"][0]) == {"id", "name", "price", "owned"}
+assert set(j["furniture"]) == {"owned", "placements", "shop"} and set(j["furniture"]["shop"][0]) == {"id", "name", "price", "owned"}
 assert set(j["missions"][0]) == {"id", "title", "desc", "state", "action", "reward"}
 assert j["inside"] == {"hum": 74, "node": "closet1", "tvoc": None}
-assert [s["id"] for s in j["furniture"]["shop"]] == ["plant", "bed", "dehumidifier"]
+assert [s["id"] for s in j["furniture"]["shop"]] == ["plant", "rug", "lamp", "bed", "shelf", "dehumidifier", "bookcase", "nightstand", "sofa", "art"]
 
 assert c.post("/api/missions/bogus").status_code == 400
 r = c.post("/api/missions/brief"); jr = r.get_json()
@@ -224,9 +235,19 @@ r = c.post("/api/missions/brief"); assert r.status_code == 400 and r.get_json()[
 assert c.post("/api/shop/bogus").status_code == 400
 r = c.post("/api/shop/bed"); assert r.status_code == 400 and r.get_json()["player"]["coins"] == 5
 ep(1)["coins"] = 500
-r = c.post("/api/shop/bed"); jr = r.get_json()
-assert r.status_code == 200 and jr["owned"] == ["bed"] and jr["player"]["coins"] == 420
+assert c.post("/api/shop/bed", json={"x": 94, "floor": 23}).status_code == 400
+assert ep(1)["coins"] == 500
+r = c.post("/api/shop/bed", json={"x": 42.25, "floor": 12.5}); jr = r.get_json()
+assert jr["position"] == {"x": 42.25, "floor": 12.5}
+assert c.get("/api/game").get_json()["furniture"]["placements"] == {"bed": jr["position"]}
+assert r.status_code == 200 and jr["owned"] == ["bed", "bookcase"] and jr["player"]["coins"] == 420
 assert c.post("/api/shop/bed").status_code == 400
+
+layout_url = "/api/furniture/placements"
+assert c.post(layout_url, json={"bed": {"x": 94, "floor": 20}}).status_code == 400
+assert c.post(layout_url, json={"plant": {"x": 50, "floor": 20}}).status_code == 403
+assert c.post(layout_url, json={"bed": {"x": 50.456, "floor": 20}}).status_code == 200
+assert c.get("/api/game").get_json()["furniture"]["placements"] == {"bed": {"x": 50.46, "floor": 20}}
 
 # 시연 ?sky=는 DEMO=1일 때만
 import os

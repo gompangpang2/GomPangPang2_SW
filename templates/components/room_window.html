@@ -1,0 +1,38 @@
+<!-- Mask coordinates follow the original artwork, including the plant and lamp silhouettes. -->
+<svg class="gp-room-window" viewBox="0 0 1672 941" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+  <defs>
+    <clipPath id="gp-window-aperture">
+      <path d="M 997 78
+        C 945 77 892 103 854 141
+        C 850 162 839 192 833 208
+        L 833 242 Q 833 244 836 245 L 837 257 L 837 338
+        C 841 339 843 346 844 350 C 847 342 847 338 842 334
+        C 843 322 860 324 864 337 C 872 333 875 321 884 322
+        C 898 322 892 337 885 344 C 895 348 893 331 906 332
+        C 920 330 924 338 912 347 C 922 346 930 350 928 358
+        C 938 363 939 370 929 372 C 934 379 928 381 921 380
+        C 933 387 938 394 936 399
+        L 1124 399 L 1124 381
+        C 1118 389 1110 388 1115 381 L 1154 340
+        Q 1158 334 1166 337 L 1166 333 Q 1163 322 1169 322
+        L 1178 322 Q 1181 322 1181 329 L 1188 330 L 1189 342
+        L 1193 348 L 1193 261 Q 1194 257 1196 256 L 1195 240
+        C 1172 208 1159 167 1148 117
+        C 1115 95 1072 78 1028 78 Z"/>
+    </clipPath>
+    <clipPath id="gp-window-rails-left">
+      <path d="M 997 75 H 1013 V 402 H 997 V 261 H 830 V 244 H 997 Z"/>
+    </clipPath>
+    <clipPath id="gp-window-rails-right">
+      <path d="M 1013 75 H 1028 V 243 H 1200 V 260 H 1028 V 402 H 1013 Z"/>
+    </clipPath>
+    <image id="gp-window-rail-art" href="{{ url_for('static', filename='img/dashboard-room-empty.webp') }}" width="1672" height="941"/>
+  </defs>
+  <g clip-path="url(#gp-window-aperture)">
+    <foreignObject x="832" y="76" width="366" height="326">
+      <div xmlns="http://www.w3.org/1999/xhtml" class="gp-window-landscape"></div>
+    </foreignObject>
+    <use class="gp-window-rails gp-window-rails-left" href="#gp-window-rail-art" clip-path="url(#gp-window-rails-left)"/>
+    <use class="gp-window-rails gp-window-rails-right" href="#gp-window-rail-art" clip-path="url(#gp-window-rails-right)"/>
+  </g>
+</svg>
