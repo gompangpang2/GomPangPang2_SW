@@ -1712,5 +1712,6 @@ button.gp-installed {
 /* 제습제 포화도 게이지 (센서 카드) */
 .gp-desic{display:flex;align-items:center;gap:.4em}.gp-desic meter{width:4.2em;height:.7em}.gp-desic span{font-size:.62em}
 .gp-sensor-card #inside-tvoc small{font-size:.55em;opacity:.7}
-/* 말풍선 꼬리가 글자를 덮지 않게: 말풍선 안에서 맨 뒤(배경 위, 글자 아래)로 */
-.gp-speech{isolation:isolate}.gp-speech::after{z-index:-1}
+/* 말풍선 꼬리: 테두리 위에 얹어 이음새를 없애고, 아래 여백을 꼬리 높이(약 7.5px)보다 크게 둬 글자를 덮지 않게 */
+#bubble-text{padding-bottom:max(9px,.7cqw)}
+#bubble-text::after{width:12px;height:12px;bottom:-7px}
