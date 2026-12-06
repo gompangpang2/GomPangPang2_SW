@@ -2,6 +2,8 @@ import os
 
 import pymysql
 
+from furniture_layout import default_position, validate_layout
+
 
 def connect():
     # 접속 정보는 환경변수로 받는다 (비밀번호를 코드에 넣지 않기 위해)
@@ -191,24 +193,32 @@ def furniture_list(user_id):
         return [r["item"] for r in cur.fetchall()]
 
 
+def _furniture_placements(cur, user_id):
+    cur.execute(
+        """SELECT p.item, p.x, p.floor FROM furniture_placements p
+           JOIN furniture f ON f.user_id = p.user_id AND f.item = p.item
+           WHERE p.user_id = %s""",
+        (user_id,),
+    )
+    return {r["item"]: {"x": float(r["x"]), "floor": float(r["floor"])} for r in cur.fetchall()}
+
+
 def furniture_placements(user_id):
     with connect() as conn, conn.cursor() as cur:
-        cur.execute(
-            """SELECT p.item, p.x, p.floor FROM furniture_placements p
-               JOIN furniture f ON f.user_id = p.user_id AND f.item = p.item
-               WHERE p.user_id = %s""",
-            (user_id,),
-        )
-        return {r["item"]: {"x": float(r["x"]), "floor": float(r["floor"])} for r in cur.fetchall()}
+        return _furniture_placements(cur, user_id)
 
 
 def save_furniture_placements(user_id, placements):
     with connect() as conn, conn.cursor() as cur:
         conn.begin()
-        cur.execute("SELECT item FROM furniture WHERE user_id = %s FOR UPDATE", (user_id,))
-        if not placements.keys() <= {row["item"] for row in cur.fetchall()}:
+        cur.execute("SELECT user_id FROM players WHERE user_id = %s FOR UPDATE", (user_id,))
+        cur.fetchone()
+        cur.execute("SELECT item FROM furniture WHERE user_id = %s", (user_id,))
+        owned = {row["item"] for row in cur.fetchall()}
+        if not placements.keys() <= owned:
             conn.rollback()
             return False
+        validate_layout(owned, _furniture_placements(cur, user_id), placements)
         cur.executemany(
             """INSERT INTO furniture_placements (user_id, item, x, floor) VALUES (%s, %s, %s, %s)
                ON DUPLICATE KEY UPDATE x = VALUES(x), floor = VALUES(floor)""",
@@ -224,21 +234,26 @@ def purchase_furniture(user_id, item, price, position):
         conn.begin()
         cur.execute("SELECT coins FROM players WHERE user_id = %s FOR UPDATE", (user_id,))
         coins = cur.fetchone()["coins"]
-        cur.execute("SELECT item FROM furniture WHERE user_id = %s AND item = %s", (user_id, item))
-        if cur.fetchone():
+        cur.execute("SELECT item FROM furniture WHERE user_id = %s", (user_id,))
+        owned = {row["item"] for row in cur.fetchall()}
+        if item in owned:
             conn.rollback()
             return "owned"
         if coins < price:
             conn.rollback()
             return "insufficient"
+        saved = _furniture_placements(cur, user_id)
+        if position is None:
+            position = default_position(item, owned, saved)
+        else:
+            validate_layout(owned, saved, {item: position})
         cur.execute("INSERT INTO furniture (user_id, item) VALUES (%s, %s)", (user_id, item))
         cur.execute("UPDATE players SET coins = coins - %s WHERE user_id = %s", (price, user_id))
-        if position is not None:
-            cur.execute(
-                """INSERT INTO furniture_placements (user_id, item, x, floor) VALUES (%s, %s, %s, %s)
-                   ON DUPLICATE KEY UPDATE x = VALUES(x), floor = VALUES(floor)""",
-                (user_id, item, position["x"], position["floor"]),
-            )
+        cur.execute(
+            """INSERT INTO furniture_placements (user_id, item, x, floor) VALUES (%s, %s, %s, %s)
+               ON DUPLICATE KEY UPDATE x = VALUES(x), floor = VALUES(floor)""",
+            (user_id, item, position["x"], position["floor"]),
+        )
         conn.commit()
         return "purchased"
 

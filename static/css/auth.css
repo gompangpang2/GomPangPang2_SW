@@ -2144,3 +2144,44 @@ button.gp-installed {
   .gp-mission-prize b, .gp-mission-action { font-size: 12px; }
   .gp-mission-action { padding-inline: 6px; }
 }
+
+.gp-ui-stage .gp-home-view {
+  --wardrobe-x: calc(50% + max(100cqw, 177.68cqh) * var(--wardrobe-world-offset, .14));
+  --wardrobe-width: max(9cqw, 16cqh);
+}
+.gp-shop-projection .gp-preview-wardrobe {
+  left: var(--wardrobe-world-x, 64%);
+  bottom: var(--wardrobe-floor, 32%);
+  width: 9%;
+}
+.gp-shop-preview figcaption {
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 9px;
+  border-radius: 8px;
+  font-size: clamp(11px, 1.25vw, 15px);
+  pointer-events: none;
+}
+.gp-shop-preview figcaption .gp-dock-icon { width: 17px; margin: 0; }
+.gp-shop-projection .gp-shop-preview {
+  border-width: 1px;
+  box-shadow: 0 0 0 1px #8f6c9a55, 0 4px 12px #56326725;
+}
+.gp-shop-projection .gp-shop-preview.is-editing {
+  outline: 2px solid #ae83ce;
+  outline-offset: 2px;
+}
+.gp-placement-status[data-blocked="true"] {
+  padding: .4rem .55rem;
+  border-radius: 8px;
+  background: #f9e0df;
+  color: #743946;
+  font-weight: 750;
+}
+.gp-placement-status:empty { display: none; }
+.gp-arrange-bar #arrange-status { flex: 1; }
+.gp-shop-preview .gp-preview-piece:not(.dragging) .gp-item-sprite {
+  filter: drop-shadow(0 0 3px #fff4d0);
+}
