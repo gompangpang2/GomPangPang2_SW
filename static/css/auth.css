@@ -1712,3 +1712,5 @@ button.gp-installed {
 /* 제습제 포화도 게이지 (센서 카드) */
 .gp-desic{display:flex;align-items:center;gap:.4em}.gp-desic meter{width:4.2em;height:.7em}.gp-desic span{font-size:.62em}
 .gp-sensor-card #inside-tvoc small{font-size:.55em;opacity:.7}
+/* 말풍선 꼬리가 글자를 덮지 않게: 말풍선 안에서 맨 뒤(배경 위, 글자 아래)로 */
+.gp-speech{isolation:isolate}.gp-speech::after{z-index:-1}
