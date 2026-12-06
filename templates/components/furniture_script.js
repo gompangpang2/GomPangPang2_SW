@@ -1,16 +1,5 @@
   // Positions use the same background artwork coordinates in both room views.
-  const FURNITURE = {
-    bed: {x: 28, floor: 25, size: 32, gap: 6.25},
-    rug: {x: 53, floor: 18, size: 30, gap: 18.75},
-    shelf: {x: 66, floor: 39, size: 23, gap: 8.125, top: .78},
-    dehumidifier: {x: 44, floor: 34, size: 12.5, gap: 7.19},
-    plant: {x: 72, floor: 38, size: 14, gap: 5},
-    lamp: {x: 62, floor: 26, size: 9.5, gap: 10},
-    bookcase: {x: 41, floor: 41, size: 35, gap: 0},
-    nightstand: {x: 24, floor: 37, size: 17, gap: 0, top: .90},
-    sofa: {x: 58, floor: 31, size: 34, gap: 0},
-    art: {x: 38, floor: 70, size: 14, gap: 0},
-  };
+  const FURNITURE = {% include "components/furniture_geometry.json" %};
   const furnitureRoom = $('room-furniture'), previewRoom = $('preview-furniture');
   const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
   let layoutDraft = null, furnitureDrag = null, savingLayout = false, shopPreview = null;
@@ -26,10 +15,10 @@
   const perspective = floor => 1 + (30 - floor) * .024;
   const isProp = id => id === 'lamp' || id === 'plant';
 
-  function supportPoints() {
-    const items = gameData.furniture.owned.filter(id => FURNITURE[id]?.top);
+  function supportPoints(layout = currentLayout()) {
+    const items = Object.keys(layout).filter(id => FURNITURE[id]?.top);
     return items.flatMap(id => {
-      const {x, floor} = layoutDraft?.[id] || gameData.furniture.placements?.[id] || placementPoint(FURNITURE[id].x, FURNITURE[id].floor, id);
+      const {x, floor} = layout[id];
       const {size, top} = FURNITURE[id];
       // Two slots sit on the visible tabletop and move with it.
       const raise = perspective(floor) * size * top;
@@ -39,8 +28,8 @@
     });
   }
 
-  function placementPoint(x, floor, id, supports = []) {
-    const [left, right] = cameraBounds();
+  function placementPoint(x, floor, id, supports = [], fullRoom = false) {
+    const [left, right] = fullRoom ? [7, 93] : cameraBounds();
     const item = FURNITURE[id];
     const inset = item.size * .19;
     x = clamp(x, Math.max(7, left + inset), Math.min(93, right - inset));
@@ -57,12 +46,47 @@
     const back = Math.min(41, 27 + Math.min(x, 100 - x) * .56);
     const stage = $('gp-room');
     const worldHeight = Math.max(stage.clientHeight, stage.clientWidth * 941 / 1672);
-    const front = Math.max(12, 50 - 46 * stage.clientHeight / worldHeight);
+    const front = fullRoom ? 12 : Math.max(12, 50 - 46 * stage.clientHeight / worldHeight);
     return roundPosition(x, clamp(floor, Math.min(front, back), back));
   }
 
   function surfaceAt(point, supports) {
     return supports.find(p => Math.abs(p.x - point.x) < .02 && Math.abs(p.floor - point.floor) < .02);
+  }
+
+  function currentLayout() {
+    return Object.fromEntries(gameData.furniture.owned.filter(id => FURNITURE[id]).map(id =>
+      [id, layoutDraft?.[id] || gameData.furniture.placements?.[id] || FURNITURE[id]]));
+  }
+
+  function intersects(id, point, other, target, supports) {
+    if (id === 'rug' || other === 'rug' || id === 'art' || other === 'art') return false;
+    const surface = isProp(id) && surfaceAt(point, supports);
+    const otherSurface = isProp(other) && surfaceAt(target, supports);
+    if (surface || otherSurface) return surface && otherSurface &&
+      surface.item === otherSurface.item &&
+      Math.abs(point.x - target.x) < (FURNITURE[id].halfWidth + FURNITURE[other].halfWidth) * perspective(surface.base);
+    const a = FURNITURE[id], b = FURNITURE[other];
+    const scale = perspective(point.floor), otherScale = perspective(target.floor);
+    return Math.abs(point.x - target.x) < a.halfWidth * scale + b.halfWidth * otherScale &&
+      Math.abs(point.floor - target.floor) < a.halfDepth * scale + b.halfDepth * otherScale;
+  }
+
+  function hasCollision(layout, changed) {
+    const supports = supportPoints(layout);
+    return changed.some(id => Object.entries({...layout, wardrobe: FURNITURE.wardrobe})
+      .some(([other, target]) => id !== other && intersects(id, layout[id], other, target, supports)));
+  }
+
+  function firstFreePosition(id) {
+    const layout = currentLayout(), preset = FURNITURE[id];
+    const candidates = [placementPoint(preset.x, preset.floor, id, [], true)];
+    for (let floor = 14; floor <= 40; floor += 3) {
+      for (let x = 8; x <= 92; x += 3) candidates.push(placementPoint(x, floor, id, [], true));
+    }
+    candidates.sort((a, b) => Math.hypot(a.x - preset.x, a.floor - preset.floor) -
+      Math.hypot(b.x - preset.x, b.floor - preset.floor));
+    return candidates.find(point => !hasCollision({...layout, [id]: point}, [id]));
   }
 
   function spriteStyle(id, point, supports = []) {
@@ -86,7 +110,7 @@
       const objects = home || !shopPreview ? installed : [...installed, shopPreview.item];
       const furniture = objects.map(item => {
         const pending = !home && item === shopPreview?.item;
-        const point = pending ? shopPreview.point : layoutDraft?.[item.id] || placements[item.id] || placementPoint(FURNITURE[item.id].x, FURNITURE[item.id].floor, item.id);
+        const point = pending ? shopPreview.point : layoutDraft?.[item.id] || placements[item.id] || FURNITURE[item.id];
         const style = spriteStyle(item.id, point, supports);
         const cls = `class="gp-installed item-${esc(item.id)}${pending ? ' gp-preview-piece' : ''}"`;
         return home || pending || layoutDraft
@@ -105,6 +129,8 @@
 
   function updateOrder() {
     const preview = shopPreview?.item;
+    $('preview-mode').textContent = layoutDraft ? '배치 편집 중' : preview ? preview.name + ' 미리 배치' : '내 방 미리보기';
+    $('shop-preview').classList.toggle('is-editing', Boolean(layoutDraft || preview));
     $('preview-order').hidden = !preview;
     $('preview-arrange').hidden = Boolean(layoutDraft) || !gameData.furniture.owned.length;
     $('preview-arrange-actions').hidden = !layoutDraft;
@@ -159,23 +185,16 @@
 
   new ResizeObserver(positionSpeech).observe($('bubble-text'));
   window.addEventListener('resize', positionSpeech);
-  function syncShopCamera() {
-    const stage = $('gp-room');
-    const box = stage.getBoundingClientRect();
-    const wardrobe = $('wardrobe-control').getBoundingClientRect();
-    const preview = $('shop-preview');
-    const ratio = box.width / box.height;
-    preview.style.setProperty('--preview-ratio', ratio);
-    preview.style.setProperty('--preview-cap', 48 * ratio + 'dvh');
-    if (wardrobe.width) {
-      preview.style.setProperty('--preview-wardrobe-x', (wardrobe.left + wardrobe.width / 2 - box.left) / box.width * 100 + '%');
-      preview.style.setProperty('--preview-wardrobe-floor', (box.bottom - wardrobe.bottom) / box.height * 100 + '%');
-      preview.style.setProperty('--preview-wardrobe-width', wardrobe.width / box.width * 100 + '%');
+  function syncWardrobe() {
+    for (const id of ['home-view', 'shop-preview']) {
+      $(id).style.setProperty('--wardrobe-world-x', FURNITURE.wardrobe.x + '%');
+      $(id).style.setProperty('--wardrobe-world-offset', (FURNITURE.wardrobe.x - 50) / 100);
+      $(id).style.setProperty('--wardrobe-floor', FURNITURE.wardrobe.floor + '%');
     }
   }
+  syncWardrobe();
 
   function openFurnitureShop() {
-    syncShopCamera();
     const preview = $('shop-preview');
     if (!preview.querySelector('.gp-room-window')) {
       const room = $('gp-room');
@@ -192,12 +211,12 @@
     }
     $('shop-dialog').showModal();
   }
-  new ResizeObserver(syncShopCamera).observe($('gp-room'));
 
   function beginArrangement(room = furnitureRoom, id) {
     if (!gameData || savingLayout) return;
     shopPreview = null;
     layoutDraft ||= {};
+    showPlacementStatus('');
     $('home-view').classList.add('is-arranging');
     $('arrange-bar').hidden = false;
     renderInstalled(gameData);
@@ -207,6 +226,7 @@
 
   function endArrangement() {
     layoutDraft = null;
+    showPlacementStatus('');
     $('home-view').classList.remove('is-arranging');
     $('arrange-bar').hidden = true;
     renderInstalled(gameData);
@@ -214,32 +234,43 @@
     ($('shop-dialog').open ? $('preview-arrange') : $('arrange-start')).focus({preventScroll: true});
   }
 
+  function showPlacementStatus(message, blocked = false) {
+    for (const id of ['arrange-status', 'preview-placement-status']) {
+      const status = $(id);
+      status.textContent = message;
+      status.dataset.blocked = String(blocked);
+    }
+  }
+
   function moveFurniture(item, x, floor) {
     const id = item.dataset.furniture;
     const room = item.parentElement;
-    const supports = supportPoints();
-    const occupied = new Set([...item.parentElement.children]
-      .filter(other => other !== item && isProp(other.dataset.furniture || other.dataset.roomItem))
-      .map(other => surfaceAt(itemPosition(other), supports)).filter(Boolean));
-    const point = placementPoint(x, floor, id, supports.filter(slot => !occupied.has(slot)));
-    if (item.classList.contains('gp-preview-piece')) {
-      shopPreview.point = point;
-      item.style.cssText = spriteStyle(id, point, supports);
+    const layout = currentLayout();
+    const supports = supportPoints(layout);
+    const point = placementPoint(x, floor, id, supports, room === previewRoom);
+    const pending = item.classList.contains('gp-preview-piece');
+    const changes = {[id]: point};
+    const updated = supportPoints({...layout, ...changes});
+    if (!pending && FURNITURE[id].top) {
+      for (const [prop, old] of Object.entries(layout)) {
+        const socket = isProp(prop) && surfaceAt(old, supports);
+        if (socket?.item !== id) continue;
+        const next = updated.find(slot => slot.item === id && slot.index === socket.index);
+        changes[prop] = roundPosition(next.x, next.floor);
+      }
+    }
+    if (hasCollision({...layout, ...changes}, Object.keys(changes))) {
+      showPlacementStatus('다른 가구와 겹쳐요. 마지막으로 놓을 수 있던 위치를 유지했어요.', true);
       return;
     }
-    layoutDraft[id] = point;
-    item.style.cssText = spriteStyle(id, point, supports);
-    positionSpeech();
-    if (!FURNITURE[id].top) return;
-    const updated = supportPoints();
-    for (const prop of room.querySelectorAll('.item-plant, .item-lamp')) {
-      const socket = surfaceAt(itemPosition(prop), supports);
-      if (socket?.item !== id) continue;
-      const next = updated.find(p => p.item === id && p.index === socket.index);
-      const child = roundPosition(next.x, next.floor);
-      layoutDraft[prop.dataset.furniture] = child;
-      prop.style.cssText = spriteStyle(prop.dataset.furniture, child, updated);
+    showPlacementStatus('');
+    if (pending) shopPreview.point = point;
+    else Object.assign(layoutDraft, changes);
+    for (const node of room.querySelectorAll('[data-furniture]')) {
+      const moved = changes[node.dataset.furniture];
+      if (moved) node.style.cssText = spriteStyle(node.dataset.furniture, moved, updated);
     }
+    positionSpeech();
   }
 
   function itemPosition(item) {
@@ -335,14 +366,22 @@
     const item = gameData.furniture.shop.find(item => item.id === button.dataset.shopPreview);
     if (!item) return;
     if (item.owned) { beginArrangement(previewRoom, item.id); return; }
-    const preset = FURNITURE[item.id];
-    shopPreview = {item, point: placementPoint(preset.x, preset.floor, item.id)};
+    const point = firstFreePosition(item.id);
+    if (!point) {
+      shopPreview = null;
+      renderFurniture(gameData);
+      showPlacementStatus('빈자리가 없어요. 설치한 가구를 먼저 옮겨 주세요.', true);
+      return;
+    }
+    showPlacementStatus('');
+    shopPreview = {item, point};
     $('shop-status').textContent = '';
     renderFurniture(gameData);
     previewRoom.querySelector('.gp-preview-piece')?.focus();
   });
   $('shop-dialog').addEventListener('close', () => {
     shopPreview = null;
+    showPlacementStatus('');
     if (layoutDraft && !savingLayout) endArrangement();
     if (gameData) renderFurniture(gameData);
   });
@@ -350,6 +389,10 @@
   $('confirm-furniture').addEventListener('click', async () => {
     if (!shopPreview || buying || furnitureDrag) return;
     const {item, point} = shopPreview;
+    if (hasCollision({...currentLayout(), [item.id]: point}, [item.id])) {
+      showPlacementStatus('다른 가구와 겹쳐요. 빈자리를 선택해 주세요.', true);
+      return;
+    }
     buying = true;
     gameRevision++;
     $('shop').setAttribute('aria-busy', 'true');

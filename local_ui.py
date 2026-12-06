@@ -15,7 +15,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 import weather
-from furniture_layout import parse_placements
+from furniture_layout import default_position, parse_placements, validate_layout
 
 
 ROOT = Path(__file__).resolve().parent
@@ -291,6 +291,11 @@ class Handler(BaseHTTPRequestHandler):
             if not placements.keys() <= OWNED:
                 self.json({"ok": False, "message": "구매한 가구만 배치할 수 있어요."}, 403)
                 return
+            try:
+                validate_layout(OWNED, PLACEMENTS, placements)
+            except ValueError as exc:
+                self.json({"ok": False, "message": str(exc)}, 409)
+                return
             PLACEMENTS.update(placements)
             self.json({"ok": True})
             return
@@ -337,6 +342,14 @@ class Handler(BaseHTTPRequestHandler):
                 return
             if PLAYER["coins"] < item[2]:
                 self.json({"ok": False, "message": "코인이 부족해요."}, 400)
+                return
+            try:
+                if position is None:
+                    position = default_position(item_id, OWNED, PLACEMENTS)
+                else:
+                    validate_layout(OWNED, PLACEMENTS, {item_id: position})
+            except ValueError as exc:
+                self.json({"ok": False, "message": str(exc)}, 409)
                 return
             PLAYER["coins"] -= item[2]
             OWNED.add(item_id)

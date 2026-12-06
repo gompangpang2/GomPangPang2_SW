@@ -1,11 +1,15 @@
 <aside class="gp-sensor-card gp-glass" aria-label="옷장 환경 센서">
-  <div class="gp-card-title"><span aria-hidden="true">⌂</span><strong>옷장 환경 <small>(실내 센서)</small></strong><i id="sensor-badge" data-inactive="true">연결 확인 중</i></div>
-  <dl>
-    <div><dt><span aria-hidden="true">🌡️</span> 옷장 온도</dt><dd id="inside-temp">–</dd></div>
-    <div><dt><span aria-hidden="true">💧</span> 옷장 습도</dt><dd id="inside-hum">–</dd></div>
-    <div><dt><span aria-hidden="true">🍃</span> 곰팡이 위험도</dt><dd><em id="inside-state">측정 대기</em></dd></div>
-    <div><dt><span aria-hidden="true">🌫️</span> 공기질 (TVOC)</dt><dd id="inside-tvoc">–</dd></div>
-    <div><dt><span aria-hidden="true">🧊</span> 제습제</dt><dd class="gp-desic"><meter id="desic-meter" min="0" max="1" low="0.6" high="0.8" optimum="0" value="0" aria-label="제습제 포화도"></meter><span id="desic-text">로드셀 대기</span></dd></div>
+  <h2 class="gp-sensor-heading">옷장 센서</h2>
+  <div class="gp-sensor-meta">
+    <span id="sensor-badge" data-inactive="true">연결 확인 중</span>
+    <span class="gp-reading-time" id="sensor-reading-time"></span>
+  </div>
+  <dl class="gp-sensor-values">
+    <div><dt>온도</dt><dd id="inside-temp">–</dd></div>
+    <div><dt>습도</dt><dd id="inside-hum">–</dd></div>
+    <div class="gp-sensor-risk"><dt id="inside-state-label">곰팡이 위험도</dt><dd><em id="inside-state">측정 대기</em></dd></div>
+    <div><dt>공기질</dt><dd id="inside-tvoc">–</dd></div>
+    <div><dt>제습제</dt><dd class="gp-desic"><meter id="desic-meter" min="0" max="1" low="0.6" high="0.8" optimum="0" value="0" aria-label="제습제 포화도"></meter><span id="desic-text">로드셀 대기</span></dd></div>
   </dl>
-  <button type="button" data-open="sensor-dialog">※ 실내 센서는 옷장에만 설치되어 있어요!<br>다른 공간은 가상으로 꾸며나가요.</button>
+  <button type="button" data-open="sensor-dialog">환경 분석 보기 <span aria-hidden="true">›</span></button>
 </aside>

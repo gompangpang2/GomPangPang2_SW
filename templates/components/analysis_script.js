@@ -30,13 +30,15 @@
   function renderWardrobe(data) {
     const reading = data.reading;
     const current = reading?.hum;
+    const stale = reading && Date.now() / 1000 - reading.ts > STALE_SEC;
     const dataLabel = data.source === 'demo' ? '미리보기 예시값'
       : !reading ? '아직 받은 옷장 센서값이 없어요.'
-      : (Date.now() / 1000 - reading.ts > STALE_SEC ? '최근 측정 없음 · 마지막 수신값' : '실시간 측정 중');
+      : (stale ? `마지막 측정 · ${sensorTime(reading.ts)}` : '실시간 측정 중');
     $('wardrobe-reading-status').textContent = dataLabel;
     $('wardrobe-current-temp').textContent = Number.isFinite(reading?.temp) ? `${reading.temp}°C` : '–';
     $('wardrobe-current-hum').textContent = Number.isFinite(current) ? percent(current) : '–';
     $('wardrobe-tip').textContent = !Number.isFinite(current) ? '센서값이 들어오면 관리 방법을 알려줄게요.'
+      : stale && data.source !== 'demo' ? '마지막 측정값이에요. 현재 상태는 새 센서값이 들어오면 알려줄게요.'
       : current >= 80 ? '습도가 높아요. 제습제를 확인하고, 바깥이 더 건조할 때 환기해 보세요.'
       : current >= 70 ? '옷장 습도가 조금 높아요. 젖은 옷을 따로 말리고 제습제 상태를 확인해 보세요.'
       : '옷장 습도가 주의 기준보다 낮아요. 옷은 충분히 말린 뒤 보관해 주세요.';

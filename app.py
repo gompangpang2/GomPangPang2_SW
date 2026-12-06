@@ -240,6 +240,8 @@ def api_furniture_placements():
         if not db.save_furniture_placements(session["user_id"], placements):
             return jsonify(ok=False, message="구매한 가구만 배치할 수 있어요."), 403
         return jsonify(ok=True)
+    except ValueError as e:
+        return jsonify(ok=False, message=str(e)), 409
     except Exception:
         app.logger.exception("furniture placements 오류")
         return jsonify(ok=False, message="가구 배치를 저장하지 못했어요."), 503
@@ -261,6 +263,8 @@ def api_shop(item):
         ok, message = game.buy(user_id, item, position)
         return jsonify(ok=ok, message=message, player=game.player_info(user_id),
                        owned=db.furniture_list(user_id), position=position if ok else None), (200 if ok else 400)
+    except ValueError as e:
+        return jsonify(ok=False, message=str(e)), 409
     except Exception:
         app.logger.exception("game 오류")
         return jsonify(ok=False, message="DB에 연결할 수 없어요."), 503

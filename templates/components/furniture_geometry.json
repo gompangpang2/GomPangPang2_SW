@@ -1,0 +1,90 @@
+{
+  "bed": {
+    "x": 28.0,
+    "floor": 25.0,
+    "size": 32.0,
+    "gap": 6.25,
+    "halfWidth": 6.9,
+    "halfDepth": 9
+  },
+  "rug": {
+    "x": 53.0,
+    "floor": 18.0,
+    "size": 30.0,
+    "gap": 18.75,
+    "halfWidth": 9,
+    "halfDepth": 3
+  },
+  "shelf": {
+    "x": 66.0,
+    "floor": 39.0,
+    "size": 23.0,
+    "gap": 8.125,
+    "top": 0.78,
+    "halfWidth": 5.5,
+    "halfDepth": 3
+  },
+  "dehumidifier": {
+    "x": 44.0,
+    "floor": 34.0,
+    "size": 12.5,
+    "gap": 7.19,
+    "halfWidth": 3.3,
+    "halfDepth": 2.5
+  },
+  "plant": {
+    "x": 56.0,
+    "floor": 25.0,
+    "size": 14.0,
+    "gap": 5.0,
+    "halfWidth": 2.7,
+    "halfDepth": 2.3
+  },
+  "lamp": {
+    "x": 62.0,
+    "floor": 26.0,
+    "size": 9.5,
+    "gap": 10.0,
+    "halfWidth": 2,
+    "halfDepth": 1.8
+  },
+  "bookcase": {
+    "x": 41.0,
+    "floor": 41.0,
+    "size": 35.0,
+    "gap": 0.0,
+    "halfWidth": 4,
+    "halfDepth": 3
+  },
+  "nightstand": {
+    "x": 24.0,
+    "floor": 37.0,
+    "size": 17.0,
+    "gap": 0.0,
+    "top": 0.9,
+    "halfWidth": 4,
+    "halfDepth": 3.3
+  },
+  "sofa": {
+    "x": 58.0,
+    "floor": 31.0,
+    "size": 34.0,
+    "gap": 0.0,
+    "halfWidth": 8.5,
+    "halfDepth": 5
+  },
+  "art": {
+    "x": 38.0,
+    "floor": 70.0,
+    "size": 14.0,
+    "gap": 0.0,
+    "halfWidth": 4,
+    "halfDepth": 2
+  },
+  "wardrobe": {
+    "x": 64,
+    "floor": 32,
+    "halfWidth": 4,
+    "halfDepth": 4
+  }
+}

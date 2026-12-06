@@ -186,7 +186,10 @@ def snapshot(user_id, sky=None, day=None, now=None):
     player = _player(user_id)
     owned = db.furniture_list(user_id)
     if "bookcase" not in owned:
-        db.purchase_furniture(user_id, "bookcase", 0, None)
+        try:
+            db.purchase_furniture(user_id, "bookcase", 0, None)
+        except ValueError:
+            pass  # A room with no available space can still be opened and edited.
         owned = db.furniture_list(user_id)
     return {
         "player": player, "weather": w, "sensor_source": "device",
