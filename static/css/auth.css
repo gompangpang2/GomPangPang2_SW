@@ -637,7 +637,7 @@ body.app:has(.game-page) .page { max-width: none; min-height: 100dvh; }
 .gp-mascot img { display:block; width:100%; animation:none; }.gp-mascot > span { display:inline-block; margin-top:-10px; padding:4px 12px; font-family:var(--round);font-size:14px;color:#fff;background:#725094;border:2px solid #fff;border-radius:999px; }
 .gp-mascot.walking img { animation: mascot-walk .28s ease-in-out infinite alternate; }.gp-mascot.celebrate img { animation: mascot-celebrate .35s ease-in-out 3; }
 .gp-mascot.fidget img { animation: mascot-fidget .72s ease-in-out 1; }
-.gp-speech { position:absolute; right:72%; bottom:72%; width:max-content; max-width:220px; padding:9px 12px; font-size:13px;font-weight:800;line-height:1.35;color:#4a3760;background:rgba(255,255,255,.94);border:2px solid #75539d;border-radius:16px;box-shadow:0 4px 0 rgba(91,61,123,.35); }
+.gp-speech { position:absolute; right:72%; bottom:72%; width:max-content; max-width:220px; padding:9px 12px; font-size:13px;font-weight:800;line-height:1.35;color:#4a3760;background:#fff;border:2px solid #75539d;border-radius:16px;box-shadow:0 4px 0 rgba(91,61,123,.35); }
 .gp-speech::after{content:"";position:absolute;right:13px;bottom:-8px;width:14px;height:14px;background:inherit;border-right:2px solid #75539d;border-bottom:2px solid #75539d;transform:rotate(45deg)}
 .gp-game[data-mood="angry"] .gp-mascot{filter:drop-shadow(0 12px 10px rgba(143,55,73,.3))}.gp-game[data-mood="happy"] .gp-mascot{filter:drop-shadow(0 12px 12px rgba(125,83,186,.3))}
 @keyframes mascot-fidget{0%,100%{transform:translateY(0) scale(1)}45%{transform:translateY(-5px) scale(1.015)}70%{transform:translateY(1px) scale(.995)}}@keyframes mascot-walk{from{transform:translateY(0) rotate(-5deg)}to{transform:translateY(-12px) rotate(5deg)}}@keyframes mascot-celebrate{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-18px) scale(1.04)}}
@@ -1709,3 +1709,6 @@ button.gp-installed {
 .gp-room-furniture .gp-item-sprite.item-bed {
   background: url("/static/img/furniture/bed.webp") center / contain no-repeat;
 }
+/* 제습제 포화도 게이지 (센서 카드) */
+.gp-desic{display:flex;align-items:center;gap:.4em}.gp-desic meter{width:4.2em;height:.7em}.gp-desic span{font-size:.62em}
+.gp-sensor-card #inside-tvoc small{font-size:.55em;opacity:.7}

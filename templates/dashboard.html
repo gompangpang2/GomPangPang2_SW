@@ -184,6 +184,14 @@
     $('inside-hum').textContent = $('wardrobe-hum').textContent = hum == null ? '–' : `${hum}%`;
     const state = hum == null ? '측정 대기' : hum >= MOLD ? '매우 습함' : hum >= DAMP ? '조금 습함' : '쾌적';
     $('inside-state').textContent = state; $('inside-state').dataset.level = $('wardrobe-control').dataset.level = hum == null ? 'none' : levelOf(hum);
+    // TVOC는 100% 기준이 없어 등급으로 보여 준다 (독일 환경청 실내 TVOC 기준, ppb)
+    const tvoc = g.inside?.tvoc;
+    const air = tvoc == null ? null : tvoc <= 220 ? '좋음' : tvoc <= 660 ? '보통' : tvoc <= 2200 ? '나쁨' : '매우 나쁨';
+    $('inside-tvoc').innerHTML = tvoc == null ? '–' : `${air} <small>${Math.round(tvoc)}ppb</small>`;
+    // 제습제가 여러 개면 가장 많이 찬 것을 보여 준다
+    const desic = (g.desiccants || []).reduce((a, d) => !a || d.saturation > a.saturation ? d : a, null);
+    $('desic-meter').value = desic ? desic.saturation : 0;
+    $('desic-text').textContent = desic ? `${Math.round(desic.saturation * 100)}% · ${Math.round(desic.weight)}g` : '로드셀 대기';
   }
   function renderLists(g) {
     const actionable = g.missions.filter(m => m.state === 'available' || m.state === 'claimable');

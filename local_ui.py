@@ -188,7 +188,8 @@ def game_snapshot() -> dict:
         # 실제 서비스와 같은 기상청 단기예보 모듈을 사용한다. 인증키가 없거나
         # 호출에 실패하면 None을 보내 UI가 임의 날씨를 표시하지 않게 한다.
         "weather": weather.get_current(),
-        "inside": {"temp": 19.0, "hum": 78.0},
+        "inside": {"temp": 19.0, "hum": 78.0, "tvoc": 242.0},
+        "desiccants": [{"node": "옷장 센서", "weight": 168.0, "saturation": 0.84, "replaced_at": None}],
         "sensor_source": "demo",
         "mood": "calm" if available else "happy",
         "line": f"다음 미션은 ‘{available['title']}’이야!" if available else "오늘의 미션을 모두 완료했어!",
