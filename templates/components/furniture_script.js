@@ -4,7 +4,7 @@
     rug: {x: 53, floor: 18, size: 30, gap: 18.75},
     shelf: {x: 66, floor: 39, size: 23, gap: 8.125, top: .78},
     dehumidifier: {x: 44, floor: 34, size: 12.5, gap: 7.19},
-    plant: {x: 72, floor: 38, size: 14, gap: 5},
+    plant: {x: 56, floor: 25, size: 14, gap: 5},
     lamp: {x: 62, floor: 26, size: 9.5, gap: 10},
     bookcase: {x: 41, floor: 41, size: 35, gap: 0},
     nightstand: {x: 24, floor: 37, size: 17, gap: 0, top: .90},
@@ -164,13 +164,15 @@
     const box = stage.getBoundingClientRect();
     const wardrobe = $('wardrobe-control').getBoundingClientRect();
     const preview = $('shop-preview');
-    const ratio = box.width / box.height;
-    preview.style.setProperty('--preview-ratio', ratio);
-    preview.style.setProperty('--preview-cap', 48 * ratio + 'dvh');
+    const ratio = 1672 / 941;
+    const width = Math.max(box.width, box.height * ratio);
+    const height = width / ratio;
+    const left = box.left + (box.width - width) / 2;
+    const bottom = box.bottom + (height - box.height) / 2;
     if (wardrobe.width) {
-      preview.style.setProperty('--preview-wardrobe-x', (wardrobe.left + wardrobe.width / 2 - box.left) / box.width * 100 + '%');
-      preview.style.setProperty('--preview-wardrobe-floor', (box.bottom - wardrobe.bottom) / box.height * 100 + '%');
-      preview.style.setProperty('--preview-wardrobe-width', wardrobe.width / box.width * 100 + '%');
+      preview.style.setProperty('--preview-wardrobe-x', (wardrobe.left + wardrobe.width / 2 - left) / width * 100 + '%');
+      preview.style.setProperty('--preview-wardrobe-floor', (bottom - wardrobe.bottom) / height * 100 + '%');
+      preview.style.setProperty('--preview-wardrobe-width', wardrobe.width / width * 100 + '%');
     }
   }
 

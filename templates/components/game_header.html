@@ -1,8 +1,8 @@
 <header class="gp-hud">
   <a class="gp-brand" href="{{ url_for('dashboard') }}" aria-label="곰팡팡이 홈">곰팡팡이</a>
-  <a class="gp-home-orb" href="{{ url_for('dashboard') }}" aria-label="우리 집">⌂</a>
+  <a class="gp-home-orb" href="{{ url_for('dashboard') }}" aria-label="우리 집"><svg class="gp-dock-icon gp-dock-icon-gold" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><use href="#gp-icon-home"></use></svg></a>
   <div class="gp-level" aria-label="플레이어 정보"><div class="gp-level-copy"><strong><span id="p-lv">Lv.1</span> <span id="p-title">초보 집사</span></strong><div class="gp-xp" id="xp" role="progressbar" aria-label="경험치" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="xp-fill"></i></div><small id="p-xp">0 / 100 XP</small></div></div>
-  <div class="gp-coins" aria-label="보유 코인"><span aria-hidden="true">●</span><small>보유 코인</small><strong id="p-coins">0</strong><b aria-hidden="true">＋</b></div>
-  <a class="gp-icon-btn gp-bell" href="#missions" title="미션 알림" aria-label="미션 알림"><span aria-hidden="true">🔔</span></a>
-  <button class="gp-icon-btn gp-settings" type="button" data-open="settings-dialog" title="설정" aria-label="설정">⚙</button>
+  <div class="gp-coins" aria-label="보유 코인"><span aria-hidden="true">●</span><small>보유 코인</small><strong id="p-coins">0</strong></div>
+  <a class="gp-icon-btn gp-bell" href="#missions" title="미션 알림" aria-label="미션 알림"><svg class="gp-dock-icon" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><use href="#gp-icon-missions"></use></svg></a>
+  <button class="gp-icon-btn gp-settings" type="button" data-open="settings-dialog" title="설정" aria-label="설정"><svg class="gp-dock-icon" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><use href="#gp-icon-settings"></use></svg></button>
 </header>
