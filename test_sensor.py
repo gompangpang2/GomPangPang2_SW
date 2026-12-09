@@ -113,6 +113,9 @@ sys.modules["lgpio"] = types.SimpleNamespace(gpiochip_open=lambda c: 1, gpio_cla
 import hx711
 hx = hx711.HX711(types.SimpleNamespace(id=5), 6)  # board 핀 객체(.id)와 숫자 둘 다 받는다
 assert hx.read_raw() == -1000 and state["rises"] == 25, state
+seq = iter([-1, -317500, -1, -317400, -262145])  # 실제 파이에서 본 튐 패턴
+hx.read_raw = lambda: next(seq)
+assert hx.read_median(5) == -317400  # -1은 버리고 남은 3개의 중앙값
 assert hx711.to_signed24(0x7FFFFF) == 8388607 and hx711.to_signed24(0x800000) == -8388608
 assert hx711.to_grams(84000 + 420 * 250, 84000, 420) == 250
 

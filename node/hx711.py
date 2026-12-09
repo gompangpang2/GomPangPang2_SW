@@ -1,6 +1,7 @@
 """HX711 로드셀 앰프 읽기. lgpio(Blinka가 이미 설치함)로 직접 읽어서 추가 라이브러리가 필요 없다.
 채널 A, 게인 128 고정.
 """
+import gc
 import statistics
 import time
 
@@ -34,16 +35,27 @@ class HX711:
             if time.monotonic() > end:
                 raise RuntimeError("HX711 응답 없음 (DT·SCK 배선과 전원 확인)")
             time.sleep(0.001)
-        # shortcut: 파이썬이라 OS가 잠깐 멈추면 가끔 값이 튈 수 있음, read_median으로 거른다
-        v = 0
-        for _ in range(24):
-            io.gpio_write(h, sck, 1)
-            v = (v << 1) | io.gpio_read(h, dt)
+        # SCK HIGH 구간을 쓰기 두 번 사이로만 줄인다: 데이터는 다음 상승까지 유지돼 내린 뒤 읽어도 되고,
+        # LOW로 오래 멈추는 건 HX711에 문제가 없다. 그 사이 GC가 끼어들지 않게 잠깐 끈다.
+        # shortcut: 그래도 OS가 HIGH 순간에 멈추면 가끔 튐 → read_median이 거른다, 심하면 C 기반으로 교체
+        gc_on = gc.isenabled()
+        gc.disable()
+        try:
+            v = 0
+            for _ in range(24):
+                io.gpio_write(h, sck, 1)
+                io.gpio_write(h, sck, 0)
+                v = (v << 1) | io.gpio_read(h, dt)
+            io.gpio_write(h, sck, 1)   # 25번째 펄스: 다음 측정도 채널 A·게인 128
             io.gpio_write(h, sck, 0)
-        io.gpio_write(h, sck, 1)   # 25번째 펄스: 다음 측정도 채널 A·게인 128
-        io.gpio_write(h, sck, 0)
+        finally:
+            if gc_on:
+                gc.enable()
         return to_signed24(v)
 
     def read_median(self, n=9):
-        """튀는 값을 줄이려고 여러 번 읽어 중앙값."""
-        return statistics.median(self.read_raw() for _ in range(n))
+        """튀는 값을 줄이려고 여러 번 읽어 중앙값. -1(24비트 전부 1 = 읽다가 절전에 들어감)은 버린다."""
+        vals = [v for v in (self.read_raw() for _ in range(n)) if v != -1]
+        if not vals:
+            raise RuntimeError("HX711 값이 모두 튀었어요 (배선·전원 확인)")
+        return statistics.median(vals)
