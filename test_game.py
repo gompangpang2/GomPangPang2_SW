@@ -18,6 +18,7 @@ assert game.detect_replacement(row, 10) is None                          # 용�
 assert game.detect_replacement(row, 371) == (300, 371, False)            # 30g 미만 감소: 교체 아님
 assert game.detect_replacement(row, 370) == (370, 370, True)             # 30g 감소: 교체
 assert game.detect_replacement(row, 450) == (300, 450, False)
+assert game.detect_replacement({"base_weight": 40, "last_weight": 40}, 300) == (300, 300, False)  # 올리는 도중 40g이 기준이 됐어도 바로잡음
 
 # ── 가짜 DB ──
 T = 1_800_000_000  # 한국 시간 오전 9시 근처가 아니어도 상관없는 임의 시각

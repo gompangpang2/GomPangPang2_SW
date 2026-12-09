@@ -11,6 +11,7 @@ TITLE = "눅눅이 집사"
 DESICCANT_CAPACITY_G = float(os.environ.get("DESICCANT_CAPACITY_G", 200))
 REMOVED_G = 30          # 이보다 가벼우면 용기를 뺀 것
 REPLACED_DROP_G = 30    # 마지막 무게보다 이만큼 줄면 교체
+PLACED_JUMP_G = 100     # 5초 사이 이만큼 늘면 흡습이 아니라 새로 올린 것 (올리는 도중 값이 기준으로 잡히는 것 방지)
 SATURATED = 0.8
 DESIC_CLAIM_GAP = 86400  # 제습제 보상은 24시간에 한 번까지
 VENT_TVOC_RATIO = 0.7  # 환기 성공: TVOC가 시작 때의 70% 이하
@@ -64,6 +65,8 @@ def detect_replacement(row, weight):
         return weight, weight, False
     if weight <= row["last_weight"] - REPLACED_DROP_G:
         return weight, weight, True
+    if weight >= row["last_weight"] + PLACED_JUMP_G:
+        return weight, weight, False
     return row["base_weight"], weight, False
 
 
