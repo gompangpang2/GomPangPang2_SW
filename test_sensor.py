@@ -98,32 +98,21 @@ def boom():
 appmod.db.latest_measurements = boom
 assert c.get("/api/latest").status_code == 503
 
-# HX711: 가짜 핀으로 비트 읽기 순서와 부호 확인
+# HX711: 가짜 lgpio로 비트 읽기 순서와 부호 확인
 import sys, types
 sys.path.insert(0, "node")
-fake = types.SimpleNamespace(Direction=types.SimpleNamespace(INPUT=0, OUTPUT=1))
-class Pin:
-    def __init__(self, name): self.name, self.value, self.direction = name, False, None
 bits = [int(b) for b in format((-1000) & 0xFFFFFF, "024b")]  # -1000을 24비트로
-class DT(Pin):
-    @property
-    def value(self): return bits[min(sck.rises - 1, 23)] if sck.rises else 0
-    @value.setter
-    def value(self, v): pass
-class SCK(Pin):
-    rises = 0
-    @property
-    def value(self): return self._v
-    @value.setter
-    def value(self, v):
-        if v and not getattr(self, "_v", False): SCK.rises += 1
-        self._v = v
-sck = SCK("sck")
-fake.DigitalInOut = lambda pin: DT("dt") if pin == "DT" else sck
-sys.modules["digitalio"] = fake
+state = {"sck": 0, "rises": 0}
+def gpio_write(h, pin, v):
+    if pin == 6 and v and not state["sck"]: state["rises"] += 1
+    if pin == 6: state["sck"] = v
+def gpio_read(h, pin):
+    return bits[min(state["rises"] - 1, 23)] if state["rises"] else 0
+sys.modules["lgpio"] = types.SimpleNamespace(gpiochip_open=lambda c: 1, gpio_claim_input=lambda h, p: 0,
+    gpio_claim_output=lambda h, p, v: 0, gpio_read=gpio_read, gpio_write=gpio_write)
 import hx711
-hx = hx711.HX711("DT", "SCK")
-assert hx.read_raw() == -1000 and SCK.rises == 25, (SCK.rises)
+hx = hx711.HX711(types.SimpleNamespace(id=5), 6)  # board 핀 객체(.id)와 숫자 둘 다 받는다
+assert hx.read_raw() == -1000 and state["rises"] == 25, state
 assert hx711.to_signed24(0x7FFFFF) == 8388607 and hx711.to_signed24(0x800000) == -8388608
 assert hx711.to_grams(84000 + 420 * 250, 84000, 420) == 250
 
