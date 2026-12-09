@@ -172,7 +172,7 @@
     const left = mascot.left - bounds.left, top = mascot.top - bounds.top;
     const y = top + mascot.height * .35 - height;
     const candidates = [[left + mascot.width * .96, y], [left, top - height - 12],
-      [left + mascot.width * .96, top + mascot.height * .66], [(bounds.width - width) / 2, bounds.height * .72 - height]];
+      [left + mascot.width * .96, top + mascot.height * .66]];  // 말풍선은 늘 눅눅이 옆에 (화면 가운데 후보는 꼬리가 엉뚱한 곳을 가리켜 뺌)
     const visible = candidates.map(([x, y]) => [clamp(x, 8, bounds.width - width - 8), clamp(y, 8, bounds.height - height - 8)]);
     const overlap = ([x, y]) => blockers.reduce((area, rect) => area +
       Math.max(0, Math.min(x + width + 8, rect.right - bounds.left) - Math.max(x - 8, rect.left - bounds.left)) *
