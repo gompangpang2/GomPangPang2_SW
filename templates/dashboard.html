@@ -48,6 +48,7 @@
         <div><button type="button" id="arrange-cancel">취소</button><button type="button" id="arrange-save">배치 저장</button></div>
       </section>
       <div class="gp-shop-prompt gp-glass"><span aria-hidden="true">🛋️</span><p>상점에서 가구를 구매해<br><strong>나만의 방을 꾸며보세요!</strong></p><button type="button" data-open="shop-dialog">상점 열기</button></div>
+      <p class="gp-live" id="live" aria-live="polite"><i aria-hidden="true"></i><span id="live-text">센서 연결 확인 중</span></p>
       {% include "components/game_dock.html" %}
     </div>
     <div class="gp-feedback"><p class="gp-toast" id="toast" role="status" aria-live="polite" hidden></p></div>
@@ -59,7 +60,6 @@
       </div>
     </div>
     <div class="gp-victory" id="victory" role="status" hidden></div>
-    <p class="gp-live" id="live" aria-live="polite"><i aria-hidden="true"></i><span id="live-text">센서 연결 확인 중</span></p>
     </div>
     {% include "components/mission_screen.html" %}
     {% include "components/titles_screen.html" %}
@@ -105,7 +105,7 @@
   const MOLD = 70, DAMP = 60, STALE_SEC = 30;
   const $ = id => document.getElementById(id);
   const levelOf = h => h >= MOLD ? 'danger' : h >= DAMP ? 'warn' : 'ok';
-  const ago = s => s < 60 ? `${s}초 전` : s < 3600 ? `${Math.floor(s / 60)}분 전` : `${Math.floor(s / 3600)}시간 전`;
+  const ago = s => s < 60 ? `${s}초 전` : s < 3600 ? `${Math.floor(s / 60)}분 전` : s < 86400 ? `${Math.floor(s / 3600)}시간 전` : `${Math.floor(s / 86400)}일 전`;
   const WEATHER_ICON = { clear: '☀️', partly: '🌤️', cloudy: '☁️', rain: '🌧️', snow: '🌨️', thunder: '⛈️', fog: '🌫️' };
   const STATE = { available: ['새 미션', 'new'], running: ['진행 중', 'run'], claimable: ['보상 받기', 'claim'], cooldown: ['완료', 'done'] };
   const REWARD = r => `+${r.xp} XP · +${r.coins} 코인`;

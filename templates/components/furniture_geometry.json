@@ -82,9 +82,10 @@
     "halfDepth": 2
   },
   "wardrobe": {
-    "x": 64,
-    "floor": 32,
-    "halfWidth": 4,
-    "halfDepth": 4
+    "x": 81,
+    "floor": 34,
+    "width": 12.5,
+    "halfWidth": 5.8,
+    "halfDepth": 4.5
   }
 }

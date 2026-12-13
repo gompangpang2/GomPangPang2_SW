@@ -6,9 +6,13 @@
   const furnitureArt = item => `<i class="gp-item-sprite item-${esc(item.id)}" aria-hidden="true"></i>`;
 
   function cameraBounds() {
-    const width = $('gp-room').clientWidth, height = $('gp-room').clientHeight;
-    const worldWidth = Math.max(width, height * 1672 / 941);
-    return [50 - 46 * width / worldWidth, 50 + 46 * width / worldWidth];
+    const scene = furnitureRoom.getBoundingClientRect();
+    const viewport = $('gp-room').getBoundingClientRect();
+    if (!scene.width) return [7, 93];
+    return [
+      (viewport.left + viewport.width * .04 - scene.left) / scene.width * 100,
+      (viewport.right - viewport.width * .04 - scene.left) / scene.width * 100,
+    ];
   }
 
   const roundPosition = (x, floor) => ({x: Math.round(x * 100) / 100, floor: Math.round(floor * 100) / 100});
@@ -173,7 +177,12 @@
     const y = top + mascot.height * .35 - height;
     const candidates = [[left + mascot.width * .96, y], [left, top - height - 12],
       [left + mascot.width * .96, top + mascot.height * .66]];  // 말풍선은 늘 눅눅이 옆에 (화면 가운데 후보는 꼬리가 엉뚱한 곳을 가리켜 뺌)
-    const visible = candidates.map(([x, y]) => [clamp(x, 8, bounds.width - width - 8), clamp(y, 8, bounds.height - height - 8)]);
+    const footerTop = stage.querySelector('.gp-room-footer').getBoundingClientRect().top;
+    const bottom = Math.min(bounds.bottom, footerTop) - bounds.top;
+    const visible = candidates.map(([x, y]) => [
+      clamp(x, 8, bounds.width - width - 8),
+      clamp(y, 8, Math.max(8, bottom - height - 14)),
+    ]);
     const overlap = ([x, y]) => blockers.reduce((area, rect) => area +
       Math.max(0, Math.min(x + width + 8, rect.right - bounds.left) - Math.max(x - 8, rect.left - bounds.left)) *
       Math.max(0, Math.min(y + height + 8, rect.bottom - bounds.top) - Math.max(y - 8, rect.top - bounds.top)), 0);
@@ -183,16 +192,30 @@
     bubble.style.setProperty('--bubble-tail', clamp(mascot.width * .5 + left - x, 16, width - 24) + 'px');
   }
 
-  new ResizeObserver(positionSpeech).observe($('bubble-text'));
+  const speechObserver = new ResizeObserver(positionSpeech);
+  speechObserver.observe($('bubble-text'));
+  speechObserver.observe(document.querySelector('.gp-room-footer'));
   window.addEventListener('resize', positionSpeech);
-  function syncWardrobe() {
-    for (const id of ['home-view', 'shop-preview']) {
-      $(id).style.setProperty('--wardrobe-world-x', FURNITURE.wardrobe.x + '%');
-      $(id).style.setProperty('--wardrobe-world-offset', (FURNITURE.wardrobe.x - 50) / 100);
-      $(id).style.setProperty('--wardrobe-floor', FURNITURE.wardrobe.floor + '%');
-    }
+  const roomScene = $('gp-room');
+  const wardrobe = FURNITURE.wardrobe;
+  roomScene.style.setProperty('--wardrobe-world-offset', (wardrobe.x - 50) / 100);
+  roomScene.style.setProperty('--wardrobe-width-ratio', wardrobe.width / 100);
+  roomScene.style.setProperty('--wardrobe-world-floor', (wardrobe.floor - 50) / 100);
+  const shopScene = $('shop-preview');
+  shopScene.style.setProperty('--wardrobe-world-x', wardrobe.x + '%');
+  shopScene.style.setProperty('--wardrobe-floor', wardrobe.floor + '%');
+  shopScene.style.setProperty('--wardrobe-width', wardrobe.width + '%');
+
+  function positionRoomCamera() {
+    const {clientWidth: width, clientHeight: height} = roomScene;
+    const worldWidth = Math.max(width, height * 1672 / 941);
+    const wardrobeRight = width / 2 + worldWidth * (wardrobe.x + wardrobe.width / 2 - 50) / 100;
+    const shift = clamp(width - 12 - wardrobeRight, (width - worldWidth) / 2, 0);
+    roomScene.style.setProperty('--room-camera-shift', shift + 'px');
+    positionSpeech();
   }
-  syncWardrobe();
+  new ResizeObserver(positionRoomCamera).observe(roomScene);
+  positionRoomCamera();
 
   function openFurnitureShop() {
     const preview = $('shop-preview');

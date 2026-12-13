@@ -2145,15 +2145,40 @@ button.gp-installed {
   .gp-mission-action { padding-inline: 6px; }
 }
 
+#gp-room {
+  --room-camera-shift: 0px;
+  background-position: calc(50% + var(--room-camera-shift)) center;
+}
+#gp-room > .gp-room-window {
+  inset: 0 auto 0 calc(50% + var(--room-camera-shift));
+  width: max(100%, 177.68dvh);
+  translate: -50% 0;
+}
+#room-furniture { left: calc(50% + var(--room-camera-shift)); }
+.gp-ui-stage .gp-window-hotspot {
+  left: clamp(56px, calc(50% + max(100cqw, 177.68cqh) * .1 + var(--room-camera-shift)), calc(100% - 56px));
+}
 .gp-ui-stage .gp-home-view {
-  --wardrobe-x: calc(50% + max(100cqw, 177.68cqh) * var(--wardrobe-world-offset, .14));
-  --wardrobe-width: max(9cqw, 16cqh);
+  --room-world-width: max(100cqw, 177.68cqh);
+  --room-world-height: max(100cqh, 56.28cqw);
+  --wardrobe-x: calc(50% + var(--room-world-width) * var(--wardrobe-world-offset, .31) + var(--room-camera-shift));
+  --wardrobe-floor: calc(50% + var(--room-world-height) * var(--wardrobe-world-floor, -.16));
+  --wardrobe-width: calc(var(--room-world-width) * var(--wardrobe-width-ratio, .125));
 }
 .gp-shop-projection .gp-preview-wardrobe {
-  left: var(--wardrobe-world-x, 64%);
-  bottom: var(--wardrobe-floor, 32%);
-  width: 9%;
+  left: var(--wardrobe-world-x, 81%);
+  bottom: var(--wardrobe-floor, 34%);
+  width: var(--wardrobe-width, 12.5%);
 }
+.gp-ui-stage .gp-room-footer > .gp-live:not([hidden]) {
+  display: flex;
+  max-width: calc(100% - 24px);
+  padding: 5px 10px;
+  font-size: clamp(11px, .8cqw, 14px);
+  line-height: 1.25;
+  pointer-events: none;
+}
+.gp-room-footer .gp-live i { flex: none; }
 .gp-shop-preview figcaption {
   z-index: 10;
   display: flex;
