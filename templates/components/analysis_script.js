@@ -37,11 +37,11 @@
     $('wardrobe-reading-status').textContent = dataLabel;
     $('wardrobe-current-temp').textContent = Number.isFinite(reading?.temp) ? `${reading.temp}°C` : '–';
     $('wardrobe-current-hum').textContent = Number.isFinite(current) ? percent(current) : '–';
-    $('wardrobe-tip').textContent = !Number.isFinite(current) ? '센서값이 들어오면 관리 방법을 알려줄게요.'
-      : stale && data.source !== 'demo' ? '마지막 측정값이에요. 현재 상태는 새 센서값이 들어오면 알려줄게요.'
-      : current >= 80 ? '습도가 높아요. 제습제를 확인하고, 바깥이 더 건조할 때 환기해 보세요.'
-      : current >= 70 ? '옷장 습도가 조금 높아요. 젖은 옷을 따로 말리고 제습제 상태를 확인해 보세요.'
-      : '옷장 습도가 주의 기준보다 낮아요. 옷은 충분히 말린 뒤 보관해 주세요.';
+    $('wardrobe-tip').textContent = !Number.isFinite(current) ? '센서값이 들어오면 관리 방법을 알려 줄게요.'
+      : stale && data.source !== 'demo' ? '마지막 측정값이에요. 현재 상태는 새 센서값이 들어오면 알려 줄게요.'
+      : current >= MOLD ? '습도가 높아요. 제습제를 확인하고, 바깥이 더 건조할 때 환기해 보세요.'
+      : current >= DAMP ? '옷장 습도가 조금 높아요. 젖은 옷을 따로 말리고 제습제 상태를 확인해 보세요.'
+      : '옷장이 쾌적해요. 옷은 충분히 말린 뒤 보관해 주세요.';
 
     const values = data.series[0]?.hum || [];
     const points = values.flatMap((value, i) => Number.isFinite(value) && i < data.times.length ? [{i, value}] : []);
@@ -57,7 +57,7 @@
 
     const x = i => 46 + i * 550 / Math.max(1, data.times.length - 1);
     const y = value => 198 - Math.max(0, Math.min(100, value)) * 1.8;
-    const grid = [0, 25, 50, 70, 80, 100].map(v =>
+    const grid = [0, 25, 50, DAMP, MOLD, 100].map(v =>
       `<path class="gp-chart-grid" d="M46 ${y(v)}H596"/><text x="40" y="${y(v) + 4}" text-anchor="end">${v}%</text>`).join('');
     const tickIndices = [...new Set(Array.from({length: 5}, (_, k) => Math.round(k * (data.times.length - 1) / 4)))];
     const ticks = tickIndices.map(i =>
@@ -65,9 +65,9 @@
     const trace = points.map((p, k) => `${points[k - 1]?.i === p.i - 1 ? 'L' : 'M'}${x(p.i).toFixed(2)} ${y(p.value).toFixed(2)}`).join(' ');
     const dots = points.filter((p, k) => points.length <= 26 || (points[k - 1]?.i !== p.i - 1 && points[k + 1]?.i !== p.i + 1))
       .map(p => `<circle class="gp-chart-dot" cx="${x(p.i)}" cy="${y(p.value)}" r="3"><title>${esc(fmtWardrobe(data.times[p.i]))} · ${percent(p.value)}</title></circle>`).join('');
-    chart.innerHTML = `<rect x="46" y="${y(70)}" width="550" height="${y(0) - y(70)}" fill="#e4f3e5"/>
-      <rect x="46" y="${y(80)}" width="550" height="18" fill="#ffedc5"/>
-      <rect x="46" y="${y(100)}" width="550" height="36" fill="#f9d6e2"/>
+    chart.innerHTML = `<rect x="46" y="${y(DAMP)}" width="550" height="${y(0) - y(DAMP)}" fill="#e4f3e5"/>
+      <rect x="46" y="${y(MOLD)}" width="550" height="${y(DAMP) - y(MOLD)}" fill="#ffedc5"/>
+      <rect x="46" y="${y(100)}" width="550" height="${y(MOLD) - y(100)}" fill="#f9d6e2"/>
       ${grid}${ticks}<path class="gp-chart-trace" d="${trace}"/>${dots}`;
     $('wardrobe-table-rows').innerHTML = points.slice().reverse().map(p =>
       `<tr><td>${esc(fmtWardrobe(data.times[p.i]))}</td><td>${percent(p.value)}</td></tr>`).join('');

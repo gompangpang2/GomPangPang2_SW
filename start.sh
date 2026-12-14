@@ -39,7 +39,7 @@ ENVS=(-e DB_HOST="$DB_HOST" -e DB_PORT="$DB_PORT" -e DB_USER="$DB_USER" -e DB_NA
       -e DB_PASSWORD="$DB_PASSWORD" -e PORT="$PORT" -e SECRET_KEY="$SECRET_KEY" -e NODE_TOKEN="${NODE_TOKEN:-}"
       -e WARDROBE_NODE="${WARDROBE_NODE:-$NODE_NAME}"
       -e KMA_SERVICE_KEY="${KMA_SERVICE_KEY:-}" -e KMA_PLACE="${KMA_PLACE:-부산}"
-      -e KMA_NX="${KMA_NX:-98}" -e KMA_NY="${KMA_NY:-76}")
+      -e KMA_NX="${KMA_NX:-98}" -e KMA_NY="${KMA_NY:-76}" -e DEMO="${DEMO:-}")
 tmux new-session -d -s "$SESSION" -n web "${ENVS[@]}" \
   "source $VENV/bin/activate && python3 app.py; echo; echo '서버가 멈췄어요. Enter를 누르면 창이 닫혀요.'; read"
 if [ "${NODE:-1}" = 1 ]; then

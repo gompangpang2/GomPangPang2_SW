@@ -140,7 +140,7 @@
         : isProp(preview.id) ? '바닥이나 협탁·선반 위에 놓아 보세요.'
         : '가구를 드래그하거나 바닥을 눌러 놓을 자리를 확인해요.'
       : layoutDraft ? '설치한 가구를 드래그하거나 방향키로 옮긴 뒤 저장하세요.'
-        : '가구를 고르면 구입 전에 방에 놓아 볼 수 있어요.';
+        : '가구를 고르면 구매 전에 방에 놓아 볼 수 있어요.';
     if (!preview) return;
     $('preview-name').textContent = preview.name;
     $('preview-price').textContent = `● ${preview.price}코인`;
