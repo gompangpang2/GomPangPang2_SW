@@ -129,9 +129,9 @@ W("rain", 40); assert "ventilate" not in ids()
 
 # 제습제 조건
 reset(); W("clear")
-state["desics"]["a"] = {"base_weight": 300, "last_weight": 400, "replaced_at": None}   # 0.5
+state["desics"]["a"] = {"base_weight": 300, "last_weight": 350, "replaced_at": None}   # 0.5
 assert "desiccant" not in ids()
-state["desics"]["a"]["last_weight"] = 460                                              # 0.8
+state["desics"]["a"]["last_weight"] = 380                                              # 0.8
 snap = game.snapshot(1, now=T)
 d = next(m for m in snap["missions"] if m["id"] == "desiccant")
 assert d["state"] == "available" and d["action"] is None and snap["mood"] == "worried"

@@ -8,7 +8,8 @@ import weather
 # ── 상수 ──
 XP_LEVELS = [0, 100, 250, 500, 1000]  # Lv1~Lv5 시작 XP
 TITLE = "눅눅이 집사"
-DESICCANT_CAPACITY_G = float(os.environ.get("DESICCANT_CAPACITY_G", 200))
+DESICCANT_CAPACITY_G = float(os.environ.get("DESICCANT_CAPACITY_G", 100))
+DESICCANT_BASE_G = float(os.environ.get("DESICCANT_BASE_G", 300))  # 새 제습제 무게: 포화도는 늘 이 무게를 0%로 본다
 REMOVED_G = 30          # 이보다 가벼우면 용기를 뺀 것
 REPLACED_DROP_G = 30    # 마지막 무게보다 이만큼 줄면 교체
 PLACED_JUMP_G = 100     # 5초 사이 이만큼 늘면 흡습이 아니라 새로 올린 것 (올리는 도중 값이 기준으로 잡히는 것 방지)
@@ -150,7 +151,7 @@ def mood_line(now, missions, desics, rows):
 # ── DB·날씨를 쓰는 부분 ──
 def _desics(raw):
     return [{"node": d["node"], "weight": d["last_weight"], "replaced_at": d["replaced_at"],
-             "saturation": round(saturation(d["last_weight"], d["base_weight"]), 2)} for d in raw]
+             "saturation": round(saturation(d["last_weight"], DESICCANT_BASE_G), 2)} for d in raw]
 
 
 def update_desiccant(node, weight):
