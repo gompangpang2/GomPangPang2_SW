@@ -286,3 +286,7 @@ assert "schema.sql" in appmod2._db_message(pymysql.err.ProgrammingError(1146, "T
 assert appmod2._db_message(pymysql.err.OperationalError(2003, "x")) == "DB에 연결할 수 없어요."
 
 print("all game tests passed")
+
+# 시연 모드: 조건 없이 모든 미션이 열린다
+_demo = game.mission_states(T, None, None, [], {}, demo=True)
+assert {m["id"] for m in _demo} == {"brief", "rain_window", "ventilate", "desiccant"}

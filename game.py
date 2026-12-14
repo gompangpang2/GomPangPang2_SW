@@ -22,6 +22,7 @@ VENT_MIN_INSIDE = 60
 VENT_OUTSIDE_GAP = 5
 DAY_OFFSET = 9 * 3600   # "하루"는 한국 날짜 기준
 WET_SKIES = ("rain", "snow", "thunder", "fog")
+DEMO = os.environ.get("DEMO") == "1"  # 시연: 날씨·습도 조건 없이 미션을 모두 연다 (쿨다운은 그대로)
 
 MISSIONS = {
     "brief": {"title": "오늘의 집 상태 확인하기", "desc": "눅눅이가 알려주는 오늘 집 상태를 확인해요.",
@@ -87,7 +88,7 @@ def _recent(row, now, seconds):
     return bool(row and row.get("done_at") and now - row["done_at"] < seconds)
 
 
-def mission_states(now, weather_, inside, desics, rows):
+def mission_states(now, weather_, inside, desics, rows, demo=False):
     """오늘 보여줄 미션 목록 (조건이 맞거나 진행·완료 직후인 것만)."""
     out = []
 
@@ -105,7 +106,7 @@ def mission_states(now, weather_, inside, desics, rows):
     row = rows.get("rain_window")
     if _recent(row, now, MISSIONS["rain_window"]["cooldown"]):
         add("rain_window", "cooldown")
-    elif sky in ("rain", "thunder"):
+    elif demo or sky in ("rain", "thunder"):
         add("rain_window", "available")
 
     row = rows.get("ventilate")
@@ -113,7 +114,7 @@ def mission_states(now, weather_, inside, desics, rows):
         add("ventilate", "running")
     elif _recent(row, now, MISSIONS["ventilate"]["cooldown"]):
         add("ventilate", "cooldown")
-    elif (weather_ and inside and sky not in WET_SKIES and inside["hum"] >= VENT_MIN_INSIDE
+    elif demo or (weather_ and inside and sky not in WET_SKIES and inside["hum"] >= VENT_MIN_INSIDE
           and weather_["hum"] is not None and weather_["hum"] < inside["hum"] - VENT_OUTSIDE_GAP):
         add("ventilate", "available")
 
@@ -123,7 +124,7 @@ def mission_states(now, weather_, inside, desics, rows):
         add("desiccant", "claimable")
     elif _recent(row, now, DESIC_CLAIM_GAP):
         add("desiccant", "cooldown")
-    elif any(d["saturation"] >= SATURATED for d in desics):
+    elif demo or any(d["saturation"] >= SATURATED for d in desics):
         add("desiccant", "available")  # 교체는 센서가 알아챈다: 버튼 없음
         out[-1]["action"] = None
     return out
@@ -185,7 +186,7 @@ def _context(user_id, now, sky=None, day=None):
 def snapshot(user_id, sky=None, day=None, now=None):
     now = int(now or time.time())
     w, inside, desics, rows = _context(user_id, now, sky, day)
-    missions = mission_states(now, w, inside, desics, rows)
+    missions = mission_states(now, w, inside, desics, rows, DEMO)
     mood, line = mood_line(now, missions, desics, rows)
     player = _player(user_id)
     owned = db.furniture_list(user_id)
@@ -209,7 +210,7 @@ def do_mission(user_id, mid, now=None, sky=None, day=None):
     """(ok, 메시지, 보상 또는 None)"""
     now = int(now or time.time())
     w, inside, desics, rows = _context(user_id, now, sky, day)
-    m = next((m for m in mission_states(now, w, inside, desics, rows) if m["id"] == mid), None)
+    m = next((m for m in mission_states(now, w, inside, desics, rows, DEMO) if m["id"] == mid), None)
     if not m or m["state"] not in ("available", "claimable") or not m["action"]:
         return False, {"cooldown": "지금은 다시 할 수 없어요.", "running": "이미 진행 중이에요."}.get(
             m and m["state"], "지금은 할 수 없는 미션이에요."), None
