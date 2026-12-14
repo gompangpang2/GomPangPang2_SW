@@ -221,8 +221,12 @@
     $('inside-tvoc').innerHTML = tvoc == null ? '–' : `${air} <small>${Math.round(tvoc)}ppb</small>`;
     // 제습제가 여러 개면 가장 많이 찬 것을 보여 준다
     const desic = (g.desiccants || []).reduce((a, d) => !a || d.saturation > a.saturation ? d : a, null);
-    $('desic-meter').value = desic ? desic.saturation : 0;
-    $('desic-text').textContent = desic ? `${Math.round(desic.saturation * 100)}% · ${Math.round(desic.weight)}g` : '로드셀 대기';
+    // 서버는 30g 미만(game.REMOVED_G)을 '뺀 것'으로 보고 기록하지 않으니, 최신 측정값으로 빠진 상태를 보여 준다
+    const liveWeight = sensorReadings.find(row => row.node === desic?.node)?.weight;
+    const removed = liveWeight != null && liveWeight < 30;
+    $('desic-meter').value = desic && !removed ? desic.saturation : 0;
+    $('desic-text').textContent = removed ? '제습제 빠짐'
+      : desic ? `${Math.round(desic.saturation * 100)}% · ${Math.round(desic.weight)}g` : '로드셀 대기';
   }
   function renderLists(g) {
     const actionable = g.missions.filter(m => m.state === 'available' || m.state === 'claimable');
